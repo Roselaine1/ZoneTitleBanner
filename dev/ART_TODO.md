@@ -200,4 +200,4 @@ Painted art in the addon now: the six capitals (with grand arrival); plague skul
 
 ## Wide per-zone paintings (4.11 / 4.12)
 
-Done: every zone in dev/PROMPTS.md plus Mount Hyjal. Still to do: the Riverglades, Shen'dralas, Zephras Isle (prompts in dev/PROMPTS.md).
+Done: every zone in dev/PROMPTS.md plus Mount Hyjal. The Riverglades, Shen'dralas and Zephras Isle followed in 4.16. Every outdoor zone now has its own painting.
