@@ -1939,18 +1939,21 @@ ns.ART.thousandneedles = {
     textShade = 0.72,
 }
 ns.ART.desolace = {
-    kind = "scene", wide = true, size = 960, base = "art_dsW_base", glow = { 0.9, 0.88, 0.9, 0.05 },
+    kind = "scene", wide = true, size = 960, base = "art_dsW_base", glow = { 0.9, 0.88, 0.92, 0.05 },
     flips = {
         { "art_dsW_clouds", depth = "back", loop = 24, alpha = 0.6 },
         { "art_dsW_dust", depth = "front", loop = 13, alpha = 0.65 },
     },
     lights = {
-        { 1018, 175, size = 1000, rgb = { 0.95, 0.92, 0.95 }, alpha = 0.08, period = 8 },
+        { 1024, 150, size = 1000, rgb = { 0.95, 0.92, 0.95 }, alpha = 0.08, period = 8 },
     },
     parts = {
-        { "bird", rate = 0.4, box = { 300, 100, 1750, 380 }, size = 30, rgb = { 0.08, 0.07, 0.07 }, alpha = 0.85 },
-        { "mote", rate = 2.2, box = { 250, 450, 1800, 950 }, size = 12, rgb = { 0.92, 0.9, 0.85 }, alpha = 0.45, wander = 50, rise = 3 },
-        { "mote", rate = 1.4, box = { 1536, 345, 1548, 353 }, size = 26, rgb = { 0.6, 0.58, 0.58 }, alpha = 0.3, wander = 12, rise = 24 },
+        { "mote", rate = 1.4, box = { 312, 544, 328, 556 }, size = 30, rgb = { 0.6, 0.58, 0.58 }, alpha = 0.35, wander = 12, rise = 26 },
+        { "mote", rate = 1.2, box = { 682, 374, 698, 386 }, size = 26, rgb = { 0.6, 0.58, 0.58 }, alpha = 0.3, wander = 12, rise = 24 },
+        { "mote", rate = 1.4, box = { 1712, 514, 1728, 526 }, size = 30, rgb = { 0.6, 0.58, 0.58 }, alpha = 0.35, wander = 12, rise = 26 },
+        { "mote", rate = 1.2, box = { 1742, 294, 1758, 306 }, size = 26, rgb = { 0.6, 0.58, 0.58 }, alpha = 0.3, wander = 12, rise = 24 },
+        { "bird", rate = 0.35, box = { 300, 80, 1750, 320 }, size = 30, rgb = { 0.08, 0.07, 0.07 }, alpha = 0.85 },
+        { "mote", rate = 2.2, box = { 150, 450, 1900, 980 }, size = 12, rgb = { 0.92, 0.9, 0.85 }, alpha = 0.45, wander = 50, rise = 3 },
     },
     textShade = 0.72,
 }
