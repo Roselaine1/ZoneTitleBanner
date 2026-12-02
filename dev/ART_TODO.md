@@ -166,9 +166,9 @@ Each currently shows its zone's colours with no painting.
 - [x] Onyxia's Lair (4.20): a smoky cave with a huge pile of gold and dragon eggs, red glow
 - [x] Blackwing Lair (4.20): a black dragon lair of dark stone, chained cages and green experiments
 - [x] Zul'Gurub (4.20): a jungle troll temple city with a giant blood-red serpent idol
-- [ ] Ruins of Ahn'Qiraj: sandstone ruins and qiraji obelisks before a great scarab wall
-- [ ] Temple of Ahn'Qiraj: a colossal alien temple of chitin and gold with glowing eyes
-- [ ] Naxxramas: a dark floating necropolis ziggurat in a green sky over the Plaguelands
+- [x] Ruins of Ahn'Qiraj (4.21): sandstone ruins and qiraji obelisks before a great scarab wall
+- [x] Temple of Ahn'Qiraj (4.21): a colossal alien temple of chitin and gold with glowing eyes
+- [x] Naxxramas (4.21): a dark floating necropolis ziggurat in a green sky over the Plaguelands
 
 ## 7. Battlegrounds (prompt A, Alliance and Horde versions)
 
@@ -182,15 +182,15 @@ Each currently shows its zone's colours with no painting.
 ## 8. Forever-only instances (describe what each looks like first)
 
 - [x] City of Dalaran (4.17)
-- [ ] The Drowned City
-- [ ] Krol'dok Stronghold
-- [ ] Alcaz Prison
-- [ ] Blackmaw Hold
-- [ ] Shaper's Terrace
-- [ ] Barrow Deeps
+- [x] The Drowned City (4.21)
+- [x] Krol'dok Stronghold (4.21)
+- [x] Alcaz Prison (4.21)
+- [x] Blackmaw Hold (4.21)
+- [x] Shaper's Terrace (4.21)
+- [x] Barrow Deeps (4.21)
 - [ ] Hyjal Summit
-- [ ] Ruins of Lordaeron
-- [ ] Excavation Site: Wetlands
+- [x] Ruins of Lordaeron (4.21)
+- [x] Excavation Site: Wetlands (4.21)
 
 ---
 
