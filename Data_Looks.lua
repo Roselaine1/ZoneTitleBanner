@@ -255,6 +255,7 @@ ns.ART_ASSIGN = {
     stormwind = { "Stormwind City" },
     ironforge = { "Ironforge" },
     darnassus = { "Darnassus" },
+    durotar = { "Durotar" },
     orgrimmar = { "Orgrimmar" },
     thunderbluff = { "Thunder Bluff" },
     undercity = { "Undercity" },

@@ -1374,21 +1374,21 @@ ns.ART.nelf_town = {
 }
 -- ===== capital cities (their own art) =====
 ns.ART.stormwind = {
-    arrival = { 512, 170, size = 760, rgb = { 1, 0.93, 0.7 }, alpha = 0.55 },
-    kind = "scene", capital = true, size = 390, base = "art_sw_base", glow = { 0.6, 0.75, 1, 0.07 },
+    arrival = { 1024, 230, size = 1300, rgb = { 1, 0.93, 0.7 }, alpha = 0.5 },
+    kind = "scene", capital = true, wide = true, size = 960, base = "art_swW_base", glow = { 0.6, 0.75, 1, 0.06 },
     flips = {
-        { "art_sw_banner_a", box = { 116, 406, 230, 723 }, loop = 2.7, alpha = 1, blend = true },
-        { "art_sw_banner_b", box = { 790, 417, 901, 706 }, loop = 2.9, alpha = 1, blend = true },
-        { "art_sw_banner_c", box = { 670, 507, 736, 709 }, loop = 2.3, alpha = 1, blend = true },
-        { "art_sw_banner_d", box = { 278, 517, 353, 730 }, loop = 2.5, alpha = 1, blend = true },
+        { "art_swW_banner_0", box = { 621, 403, 741, 725 }, loop = 2.7, alpha = 1, blend = true },
+        { "art_swW_banner_1", box = { 1298, 414, 1413, 705 }, loop = 2.9, alpha = 1, blend = true },
+        { "art_swW_banner_2", box = { 1180, 510, 1248, 714 }, loop = 2.3, alpha = 1, blend = true },
+        { "art_swW_banner_3", box = { 789, 514, 869, 723 }, loop = 2.5, alpha = 1, blend = true },
     },
     lights = {
-        { 511, 453, size = 120, rgb = { 1, 0.85, 0.4 }, alpha = 0.45, period = 3.5 },
-        { 512, 200, size = 420, rgb = { 1, 0.95, 0.8 }, alpha = 0.12, period = 8 },
+        { 1025, 458, size = 170, rgb = { 1, 0.85, 0.4 }, alpha = 0.45, period = 3.5 },
+        { 1024, 200, size = 900, rgb = { 1, 0.95, 0.8 }, alpha = 0.1, period = 8 },
     },
     parts = {
-        { "bird", rate = 0.4, box = { 120, 80, 900, 330 }, size = 24, rgb = { 0.15, 0.17, 0.25 }, alpha = 0.85 },
-        { "mote", rate = 1.0, box = { 200, 600, 820, 900 }, size = 10, rgb = { 1, 0.95, 0.8 }, alpha = 0.4, wander = 26, rise = 6 },
+        { "bird", rate = 0.5, box = { 150, 80, 1900, 380 }, size = 34, rgb = { 0.15, 0.17, 0.25 }, alpha = 0.85 },
+        { "mote", rate = 1.2, box = { 300, 780, 1750, 980 }, size = 14, rgb = { 1, 0.95, 0.8 }, alpha = 0.4, wander = 30, rise = 6 },
     },
     textShade = 0.72,
 }
@@ -1416,26 +1416,26 @@ ns.ART.darnassus = {
     textShade = 0.72,
 }
 ns.ART.orgrimmar = {
-    arrival = { 512, 720, size = 760, rgb = { 1, 0.45, 0.12 }, alpha = 0.8 },
-    kind = "scene", capital = true, size = 390, base = "art_og_base", glow = { 1, 0.45, 0.2, 0.08 },
+    arrival = { 1024, 760, size = 1400, rgb = { 1, 0.45, 0.12 }, alpha = 0.75 },
+    kind = "scene", capital = true, wide = true, size = 960, base = "art_ogW_base", glow = { 1, 0.45, 0.2, 0.07 },
     flips = {
-        { "art_og_dust", depth = "front", box = { 92, 436, 932, 932 }, loop = 14, alpha = 0.7 },
-        { "art_og_banner_a", box = { 262, 522, 337, 662 }, loop = 2.4, alpha = 1, blend = true },
-        { "art_og_banner_b", box = { 808, 544, 893, 665 }, loop = 2.7, alpha = 1, blend = true },
+        { "art_ogW_dust", depth = "front", loop = 16, alpha = 0.7 },
+        { "art_ogW_banner_0", box = { 714, 524, 801, 699 }, loop = 2.4, alpha = 1, blend = true },
+        { "art_ogW_banner_1", box = { 1398, 549, 1471, 695 }, loop = 2.7, alpha = 1, blend = true },
+        { "art_ogW_banner_2", box = { 1519, 639, 1577, 749 }, loop = 2.2, alpha = 1, blend = true },
     },
     lights = {
-        { 190, 700, size = 190, rgb = { 1, 0.5, 0.15 }, alpha = 0.8, flicker = true },
-        { 255, 752, size = 120, rgb = { 1, 0.5, 0.15 }, alpha = 0.65, flicker = true },
-        { 385, 735, size = 110, rgb = { 1, 0.5, 0.15 }, alpha = 0.6, flicker = true },
-        { 481, 738, size = 120, rgb = { 1, 0.5, 0.15 }, alpha = 0.65, flicker = true },
-        { 855, 712, size = 100, rgb = { 1, 0.5, 0.15 }, alpha = 0.55, flicker = true },
-        { 512, 225, size = 200, rgb = { 1, 0.65, 0.3 }, alpha = 0.3, period = 3 },
+        { 620, 748, size = 260, rgb = { 1, 0.5, 0.15 }, alpha = 0.8, flicker = true },
+        { 710, 817, size = 140, rgb = { 1, 0.5, 0.15 }, alpha = 0.6, flicker = true },
+        { 866, 818, size = 150, rgb = { 1, 0.5, 0.15 }, alpha = 0.6, flicker = true },
+        { 986, 798, size = 180, rgb = { 1, 0.5, 0.15 }, alpha = 0.7, flicker = true },
+        { 1024, 150, size = 280, rgb = { 1, 0.65, 0.3 }, alpha = 0.3, period = 3 },
     },
     parts = {
-        { "mote", rate = 4, prefill = 10, box = { 160, 670, 220, 700 }, size = 11, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 10, rise = 60 },
-        { "mote", rate = 3, prefill = 6, box = { 455, 715, 505, 735 }, size = 10, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 8, rise = 55 },
-        { "mote", rate = 2, box = { 360, 715, 410, 730 }, size = 9, rgb = { 1, 0.6, 0.2 }, alpha = 0.9, wander = 8, rise = 50 },
-        { "mote", rate = 1.2, box = { 150, 400, 880, 880 }, size = 9, rgb = { 1, 0.7, 0.5 }, alpha = 0.4, wander = 30, rise = 4 },
+        { "mote", rate = 4, prefill = 10, box = { 595, 715, 645, 735 }, size = 14, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 12, rise = 70 },
+        { "mote", rate = 3, prefill = 6, box = { 966, 780, 1006, 795 }, size = 12, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 10, rise = 65 },
+        { "mote", rate = 2, box = { 850, 805, 880, 815 }, size = 11, rgb = { 1, 0.6, 0.2 }, alpha = 0.9, wander = 8, rise = 55 },
+        { "mote", rate = 1.5, box = { 200, 400, 1850, 900 }, size = 11, rgb = { 1, 0.7, 0.5 }, alpha = 0.4, wander = 40, rise = 4 },
     },
     textShade = 0.72,
 }
@@ -1474,6 +1474,25 @@ ns.ART.undercity = {
     parts = {
         { "mote", rate = 3, prefill = 8, box = { 300, 650, 720, 950 }, size = 11, rgb = { 0.55, 1, 0.3 }, alpha = 0.8, wander = 14, rise = 40 },
         { "bird", rate = 0.25, box = { 200, 120, 830, 360 }, size = 22, rgb = { 0.05, 0.06, 0.05 }, alpha = 0.8 },
+    },
+    textShade = 0.72,
+}
+ns.ART.durotar = {
+    kind = "scene", wide = true, size = 960, base = "art_duW_base", glow = { 1, 0.5, 0.2, 0.07 },
+    flips = {
+        { "art_duW_dust", depth = "front", loop = 14, alpha = 0.75 },
+        { "art_duW_flag", box = { 995, 236, 1190, 430 }, loop = 1.5, alpha = 1, blend = true },
+    },
+    lights = {
+        { 1024, 190, size = 900, rgb = { 1, 0.75, 0.4 }, alpha = 0.14, period = 6 },
+        { 1069, 712, size = 160, rgb = { 1, 0.5, 0.15 }, alpha = 0.7, flicker = true },
+        { 1283, 737, size = 170, rgb = { 1, 0.5, 0.15 }, alpha = 0.7, flicker = true },
+    },
+    parts = {
+        { "mote", rate = 3, box = { 1055, 690, 1085, 705 }, size = 11, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 8, rise = 60 },
+        { "mote", rate = 3, box = { 1268, 712, 1298, 727 }, size = 11, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 8, rise = 60 },
+        { "bird", rate = 0.35, box = { 200, 90, 1850, 380 }, size = 30, rgb = { 0.12, 0.08, 0.06 }, alpha = 0.85 },
+        { "mote", rate = 1.5, box = { 250, 550, 1800, 950 }, size = 11, rgb = { 1, 0.75, 0.5 }, alpha = 0.4, wander = 40, rise = 3 },
     },
     textShade = 0.72,
 }
@@ -1675,8 +1694,10 @@ KZ.raven:SetParent(hostFront); KZ.raven2:SetParent(hostFront)
 local forgeCycle, impT = -1, -100
 
 local function ArtPoint(a, sx, sy)
-    local k = a.size / 1024
-    return (sx - 512) * k, EMBLEM_Y + (512 - sy) * k
+    -- square art is a 1024x1024 source; wide art (a.wide) is 2048x1024
+    local cw = a.cw or 1024
+    local k = a.size / cw
+    return (sx - cw / 2) * k, EMBLEM_Y + (512 - sy) * k
 end
 
 local function HideArt()
@@ -2137,13 +2158,13 @@ end
 function SC.Setup(a, tint, district)
     SC.grand = a.capital and not district   -- the grand arrival only plays on entering the city itself
     SC.tint = tint
-    SC.base:SetTexture(MEDIA .. a.base); SC.base:SetSize(a.size, a.size)
+    SC.base:SetTexture(MEDIA .. a.base); SC.base:SetSize(a.size, a.ah or a.size)
     SC.base:SetPoint("CENTER", SC.base:GetParent(), "TOP", 0, EMBLEM_Y)
     SC.base:SetVertexColor(1, 1, 1, 0); SC.base:Show()
-    SC.lit:SetTexture(MEDIA .. a.base); SC.lit:SetSize(a.size, a.size)
+    SC.lit:SetTexture(MEDIA .. a.base); SC.lit:SetSize(a.size, a.ah or a.size)
     SC.lit:ClearAllPoints(); SC.lit:SetPoint("CENTER", SC.lit:GetParent(), "TOP", 0, EMBLEM_Y)
     SC.lit:SetVertexColor(1, 1, 1, 0); SC.lit:Show()
-    SC.back:SetSize(a.size * 1.2, a.size * 1.2)
+    SC.back:SetSize(a.size * 1.2, (a.ah or a.size) * 1.2)
     SC.back:SetPoint("CENTER", SC.back:GetParent(), "TOP", 0, EMBLEM_Y)
     SC.back:SetVertexColor(1, 1, 1, 0); SC.back:Show()
     for i, pair in ipairs(SC.flips) do
@@ -2159,7 +2180,7 @@ function SC.Setup(a, tint, district)
                     tx:SetSize((b[3] - b[1]) * k, (b[4] - b[2]) * k)
                     tx:SetPoint("CENTER", tx:GetParent(), "TOP", ArtPoint(a, (b[1] + b[3]) / 2, (b[2] + b[4]) / 2))
                 else
-                    tx:SetSize(a.size, a.size); tx:SetPoint("CENTER", tx:GetParent(), "TOP", 0, EMBLEM_Y)
+                    tx:SetSize(a.size, a.ah or a.size); tx:SetPoint("CENTER", tx:GetParent(), "TOP", 0, EMBLEM_Y)
                 end
                 tx:SetVertexColor(1, 1, 1, 0); tx:Show()
             else
@@ -2182,7 +2203,7 @@ function SC.Setup(a, tint, district)
     for i, l in ipairs(SC.lights) do
         local d = a.lights and a.lights[i]
         if d then
-            local k = a.size / 1024
+            local k = a.size / (a.cw or 1024)
             l:SetSize(d.size * k, d.size * k)
             l:SetPoint("CENTER", l:GetParent(), "TOP", ArtPoint(a, d[1], d[2]))
             l:SetVertexColor(1, 1, 1, 0); l:Show()
@@ -2198,11 +2219,11 @@ function SC.Setup(a, tint, district)
     if SC.grand then
         SC.burst:ClearAllPoints(); SC.burst:SetPoint("CENTER", SC.burst:GetParent(), "TOP", 0, EMBLEM_Y + 20)
         SC.flare:ClearAllPoints(); SC.flare:SetPoint("CENTER", SC.flare:GetParent(), "TOP", 0, EMBLEM_Y + 10)
-        SC.flare:SetSize(a.size * 2.2, a.size * 1.4)
+        SC.flare:SetSize((a.ah or a.size) * 2.2, (a.ah or a.size) * 1.4)
         for _, tx in ipairs({ SC.burst, SC.flare, SC.arrive }) do tx:SetVertexColor(1, 1, 1, 0); tx:Show() end
         local ar = a.arrival
         if ar then
-            local k = a.size / 1024
+            local k = a.size / (a.cw or 1024)
             SC.arrive:ClearAllPoints(); SC.arrive:SetPoint("CENTER", SC.arrive:GetParent(), "TOP", ArtPoint(a, ar[1], ar[2]))
             SC.arrive:SetSize(ar.size * k, ar.size * k)
         end
@@ -2218,14 +2239,14 @@ function SC.Update(a, t, dt)
     if SC.grand then
         local c = (a.arrival and a.arrival.rgb) or { 1, 0.9, 0.7 }
         local u = Clamp01(t / 2.8)
-        local bs = a.size * (0.7 + 1.1 * EaseOut(u))
+        local bs = (a.ah or a.size) * (0.7 + 1.1 * EaseOut(u))
         SC.burst:SetSize(bs * 1.6, bs)
         SC.burst:SetRotation(t * 0.12)
         SC.burst:SetVertexColor(c[1], c[2], c[3], 0.55 * math.sin(math.pi * u) * (1 - u * 0.3))
         SC.flare:SetVertexColor(c[1], c[2], c[3], 0.45 * math.exp(-((t - 0.45) / 0.35) ^ 2))
         SC.arrive:SetVertexColor(c[1], c[2], c[3], (a.arrival and a.arrival.alpha or 0.8) * bell + 0.12 * EaseOut((t - 1.5) / 2))
     end
-    local k = a.size / 1024
+    local k = a.size / (a.cw or 1024)
     local e = EaseOut((t - 0.15) / 1.5)
     local night = SC_NIGHT[mood.phase] or 0
     local tr, tg, tb = 1, 1, 1
@@ -2261,7 +2282,7 @@ function SC.Update(a, t, dt)
     SC.flash = 0
     local bm = a.beam
     if bm then
-        local k = a.size / 1024
+        local k = a.size / (a.cw or 1024)
         local ang = t * PI2 / (bm.period or 6)
         local c = math.cos(ang)
         SC.flash = math.max(0, math.sin(ang)) ^ 10 * 1.2
@@ -2329,7 +2350,7 @@ function SC.Update(a, t, dt)
             if p.alive then
                 -- ambient particles (wide spawn areas) spread out across the wings; ones tied to a torch or fountain stay put
                 if s.wide == nil then s.wide = (s.box[3] - s.box[1]) >= 500 end
-                if s.wide and not (ZoneTitleBannerDB and ZoneTitleBannerDB.noWings) then x = 512 + (x - 512) * 2.6 end
+                if s.wide and not a.wide and not (ZoneTitleBannerDB and ZoneTitleBannerDB.noWings) then x = 512 + (x - 512) * 2.6 end
                 p.tex:SetSize(size * k, size * k)
                 p.tex:SetPoint("CENTER", p.tex:GetParent(), "TOP", ArtPoint(a, x, y))
                 p.tex:SetVertexColor(c[1], c[2], c[3], (s.alpha or 1) * alpha * e)
@@ -2371,8 +2392,11 @@ local function SetupArt(key, lk)
     -- art size relative to the text (set in the options window); everything else scales from a.size
     local sc = (ZoneTitleBannerDB and ZoneTitleBannerDB.artScale) or 0.62
     if not a._s0 then a._s0 = { size = a.size, ravenSize = a.ravenSize, ravenRX = a.ravenRX, ravenRY = a.ravenRY, bloom = a.bloom } end
+    if a.wide then sc = sc / 0.62 end   -- wide paintings span the banner at the default art size
     for f0, v in pairs(a._s0) do a[f0] = v * sc end
-    if a.base and not (ZoneTitleBannerDB and ZoneTitleBannerDB.noWings) then
+    a.cw = a.wide and 2048 or 1024
+    a.ah = a.wide and a.size / 2 or a.size
+    if a.base and not a.wide and not (ZoneTitleBannerDB and ZoneTitleBannerDB.noWings) then
         artWing:SetTexture(MEDIA .. a.base .. "_wing")
         artWing:SetSize(math.max(a.size * 3.6, 900), a.size * 0.95)
         artWing:ClearAllPoints(); artWing:SetPoint("CENTER", artWing:GetParent(), "TOP", 0, EMBLEM_Y)

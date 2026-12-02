@@ -17,6 +17,8 @@ Work down this list a few images a day. Tick a box (`[x]`) when the art is built
 
 Negative / avoid: `people, figures, characters, hands, faces, statues of people, creatures, text, letters, logo, watermark, signature, frame, border, ring, vector art, flat colours, cartoon, asymmetrical, off-centre, blurry`
 
+**New art is asked for as a 2:1 panorama** (add "Make it twice as wide as it is tall (a 2:1 panorama)" to prompt A) so it fills the banner. Wide art uses `wide = true` and a 2048x1024 source canvas.
+
 **B. Widen an existing painting.** Upload the painting from `dev/art-src/` and paste:
 
 > Extend this painting to a wide 2:1 panorama. Keep the centre exactly as it is and continue the scene naturally to the left and right in the same painterly style, lighting and colours. No frame or border. The far left and right edges fade softly into black.
@@ -31,10 +33,10 @@ Negative / avoid: `people, figures, characters, hands, faces, statues of people,
 
 Capitals first. Every visit there shows off the art.
 
-- [ ] Stormwind City (`capital_sw.png`)
+- [x] Stormwind City (`capital_sw.png`), done in 4.3 (`wide_stormwind.png`)
 - [ ] Ironforge (`capital_if.png`)
 - [ ] Darnassus (`capital_dn.png`)
-- [ ] Orgrimmar (`capital_og.png`)
+- [x] Orgrimmar (`capital_og.png`), done in 4.3 (`wide_orgrimmar.png`)
 - [ ] Thunder Bluff (`capital_tb.png`)
 - [ ] Undercity (`capital_uc.png`)
 - [ ] Karazhan / Deadwind Pass (`karazhan_tower.png`)
@@ -59,7 +61,7 @@ Capitals first. Every visit there shows off the art.
 
 ## 2. Zones with no art yet (prompt A)
 
-- [ ] **Durotar**: a red-rock canyon road under a hot orange sky, spiked orcish watchtower and a Horde banner on the cliff, scrubby thornbushes, dust in the air
+- [x] **Durotar** (done in 4.3, wide): a red-rock canyon road under a hot orange sky, spiked orcish watchtower and a Horde banner on the cliff, scrubby thornbushes, dust in the air
 - [ ] **Redridge Mountains**: a calm lake below red-roofed stone cottages and an arched stone bridge, autumn trees and rust-red ridges at sunset
 - [ ] **The Hinterlands**: lush green highland hills with crumbling troll ziggurats, a gryphon aerie tower on a crag, misty waterfall
 - [ ] **Badlands**: cracked red desert mesas and enormous ancient dragon bones half-buried in dust, a lone dwarven dig-site scaffold, harsh sun
