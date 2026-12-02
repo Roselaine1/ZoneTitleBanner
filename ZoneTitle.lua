@@ -552,13 +552,13 @@ local function UpdateText(t)
     else
         g = 0.36 + 0.12 * math.sin((t - 1.6) * PI2 / 3.4)
     end
-    if look and look.art and ns.ART and ns.ART[look.art] and ns.ART[look.art].capital then
+    if look and look.art and not look.district and ns.ART and ns.ART[look.art] and ns.ART[look.art].capital then
         g = g * 1.3 + 0.35 * math.exp(-((t - 1.0) / 0.6) ^ 2)
     end
     titleGlow:SetVertexColor(cR, cG, cB, g * EaseOut((t - 0.3) / 1.2))
 
     -- One shine sweep across the title (capitals get a bigger one, twice)
-    local cap = look and look.art and ns.ART and ns.ART[look.art] and ns.ART[look.art].capital
+    local cap = look and look.art and not look.district and ns.ART and ns.ART[look.art] and ns.ART[look.art].capital
     local su = (t - 1.25) / 1.3
     if cap and su >= 1 then su = (t - 3.4) / 1.5 end
     shine:SetSize(cap and 80 or 46, cap and 130 or 80)
@@ -1528,6 +1528,13 @@ for artKey, names in pairs(ns.ART_ASSIGN) do
         end
     end
 end
+-- city districts show their capital's painting (without the grand arrival) until they get their own
+for d, cap in pairs(ns.DISTRICTS or {}) do
+    local lk, cl = LOOKS[NormalizeZone(d)], LOOKS[NormalizeZone(cap)]
+    if lk and cl and cl.art and not lk.art then
+        lk.art, lk.artTint, lk.district = cl.art, cl.artTint, true
+    end
+end
 
 local artBack = Tex(artMid, "BORDER", 1, "glow", "ADD")
 local artMist = Tex(artMid, "BORDER", 2, nil, "ADD")
@@ -2127,7 +2134,8 @@ function SC.Grade(a)
     return r, g, b, lights
 end
 
-function SC.Setup(a, tint)
+function SC.Setup(a, tint, district)
+    SC.grand = a.capital and not district   -- the grand arrival only plays on entering the city itself
     SC.tint = tint
     SC.base:SetTexture(MEDIA .. a.base); SC.base:SetSize(a.size, a.size)
     SC.base:SetPoint("CENTER", SC.base:GetParent(), "TOP", 0, EMBLEM_Y)
@@ -2187,7 +2195,7 @@ function SC.Setup(a, tint)
         SC.acc[s] = 0
         if s.prefill then for _ = 1, s.prefill do SceneSpawn(s, true) end end
     end
-    if a.capital then
+    if SC.grand then
         SC.burst:ClearAllPoints(); SC.burst:SetPoint("CENTER", SC.burst:GetParent(), "TOP", 0, EMBLEM_Y + 20)
         SC.flare:ClearAllPoints(); SC.flare:SetPoint("CENTER", SC.flare:GetParent(), "TOP", 0, EMBLEM_Y + 10)
         SC.flare:SetSize(a.size * 2.2, a.size * 1.4)
@@ -2206,8 +2214,8 @@ end
 
 function SC.Update(a, t, dt)
     -- capitals: the arrival swells around the one-second mark, then settles
-    local bell = a.capital and math.exp(-((t - 1.0) / 0.75) ^ 2) or 0
-    if a.capital then
+    local bell = SC.grand and math.exp(-((t - 1.0) / 0.75) ^ 2) or 0
+    if SC.grand then
         local c = (a.arrival and a.arrival.rgb) or { 1, 0.9, 0.7 }
         local u = Clamp01(t / 2.8)
         local bs = a.size * (0.7 + 1.1 * EaseOut(u))
@@ -2239,7 +2247,7 @@ function SC.Update(a, t, dt)
         if fl.part then vis = vis * (1 - 0.65 * bell) end
         if fl.surge then vis = vis * (1 + 1.4 * bell) end
         local ft = t
-        if a.capital and fl.blend then ft = t + 2.4 * (1 - math.exp(-t * 1.3)) end   -- banners whip up on arrival
+        if SC.grand and fl.blend then ft = t + 2.4 * (1 - math.exp(-t * 1.3)) end   -- banners whip up on arrival
         local pos = (ft * 32 / fl.loop) % 32
         local f0 = math.floor(pos); local mix = pos - f0
         local c = fl.rgb or { 1, 1, 1 }
@@ -2375,7 +2383,7 @@ local function SetupArt(key, lk)
     if a.kind == "kara" then KZ.Setup(a); return end
     if a.kind == "hourglass" then HG.Setup(a); return end
     if a.kind == "gadgetzan" then GZ.Setup(a); return end
-    if a.kind == "scene" then SC.Setup(a, lk and lk.artTint); return end
+    if a.kind == "scene" then SC.Setup(a, lk and lk.artTint, lk and lk.district); return end
     local k = a.size / 1024
     artBase:SetTexture(MEDIA .. a.base)
     artBase:SetSize(a.size, a.size)
@@ -2611,7 +2619,7 @@ end
 local function Play(lk, title, epithetText, l1, l2, m, hold)
     look = lk
     holdOverride = hold
-    if not hold and lk.art and ns.ART[lk.art] and ns.ART[lk.art].capital then
+    if not hold and lk.art and not lk.district and ns.ART[lk.art] and ns.ART[lk.art].capital then
         holdOverride = ((ZoneTitleBannerDB and ZoneTitleBannerDB.holdDuration) or 4.4) + 2.5
     end
     tR, tG, tB = HexRGB(lk.t)

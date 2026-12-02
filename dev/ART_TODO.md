@@ -25,7 +25,7 @@ Negative / avoid: `people, figures, characters, hands, faces, statues of people,
 
 ## 0. Quick fix first (code only, no images)
 
-- [ ] **City districts show no art.** Trade District, Valley of Strength, The Commons and the others have their own entries, so they skip the capital's painting. Make every district show its capital's art until it gets its own.
+- [x] **City districts show no art.** (Done in 4.2: districts show their capital's art, without the grand arrival.) Trade District, Valley of Strength, The Commons and the others have their own entries, so they skip the capital's painting. Make every district show its capital's art until it gets its own.
 
 ## 1. Widen the existing paintings (prompt B)
 

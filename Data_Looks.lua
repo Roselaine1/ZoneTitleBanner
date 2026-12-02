@@ -293,3 +293,20 @@ ns.ART_TINT = {
 -- capital cities get their own art later; general scenes are never applied to them
 ns.CAPITALS = { ["Stormwind City"] = true, ["Ironforge"] = true, ["Darnassus"] = true,
                 ["Orgrimmar"] = true, ["Thunder Bluff"] = true, ["Undercity"] = true }
+
+-- city districts: they show their capital's painting until they get their own art
+ns.DISTRICTS = {
+    ["Trade District"] = "Stormwind City", ["Cathedral Square"] = "Stormwind City", ["Cathedral of Light"] = "Stormwind City",
+    ["Mage Quarter"] = "Stormwind City", ["SI:7"] = "Stormwind City", ["Old Town"] = "Stormwind City",
+    ["Stormwind Keep"] = "Stormwind City", ["Stormwind Harbor"] = "Stormwind City", ["The Park"] = "Stormwind City",
+    ["The Canals"] = "Stormwind City", ["Valley of Heroes"] = "Stormwind City", ["The Slaughtered Lamb"] = "Stormwind City",
+    ["The Commons"] = "Ironforge", ["The Mystic Ward"] = "Ironforge", ["Hall of Explorers"] = "Ironforge",
+    ["Tinker Town"] = "Ironforge", ["The Military Ward"] = "Ironforge",
+    ["Valley of Strength"] = "Orgrimmar", ["Valley of Spirits"] = "Orgrimmar", ["Valley of Wisdom"] = "Orgrimmar",
+    ["The Drag"] = "Orgrimmar", ["Cleft of Shadow"] = "Orgrimmar", ["Grommash Hold"] = "Orgrimmar",
+    ["The Apothecarium"] = "Undercity", ["The Magic Quarter"] = "Undercity", ["The War Quarter"] = "Undercity",
+    ["Royal Quarter"] = "Undercity", ["Trade Quarter"] = "Undercity",
+    ["Elder Rise"] = "Thunder Bluff", ["Spirit Rise"] = "Thunder Bluff", ["Hunter Rise"] = "Thunder Bluff",
+    ["Temple of the Moon"] = "Darnassus", ["Cenarion Enclave"] = "Darnassus", ["Warrior's Terrace"] = "Darnassus",
+    ["Craftsmen's Terrace"] = "Darnassus",
+}
