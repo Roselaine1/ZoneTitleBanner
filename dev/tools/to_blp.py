@@ -6,7 +6,8 @@
 #   python3 dev/tools/to_blp.py            convert every big texture still stored as TGA
 #   python3 dev/tools/to_blp.py --check    decode every BLP back and report the error, change nothing
 #
-# Which textures: paintings (*_base) of 1024px or more, and flip atlases of 2048x512 or larger.
+# Which textures: every art_* texture of 128px or more (emblems and particle sprites stay TGA).
+# Scene flips are 8x4 atlases and get per-cell mipmaps; the rest are treated as single pictures.
 # Atlas mipmaps are built cell by cell (8x4 cells) so neighbouring frames never bleed into each other.
 import sys, os, io, struct, glob
 import numpy as np
@@ -51,11 +52,17 @@ def write_blp(path, levels):
         f.write(struct.pack('<16I', *offs)); f.write(struct.pack('<16I', *sizes)); f.write(b'\0' * 1024)
         for d in data: f.write(d)
 
+import re
+_lua = open('ZoneTitle.lua').read()
+FLIPS = set(re.findall(r'\{ "(art_[a-zA-Z0-9_]+)",[^\n]*loop =', _lua))   # every scene flip is an 8x4 atlas
+KEEP_TGA = ('raven',)   # small on screen, so deep mipmaps of a free-form atlas would mix its frames
+
 def wanted(name, size):
+    """None = one picture (plain mipmaps), (cols, rows) = atlas with per-cell mipmaps, False = leave as TGA"""
     w, h = size
-    if name.endswith('_base') and w >= 1024: return None
-    if w >= 2048 and h >= 512: return (8, 4)
-    return False
+    if not name.startswith('art_') or min(w, h) < 128 or any(k in name for k in KEEP_TGA): return False
+    if name in FLIPS: return (8, 4)
+    return None
 
 def read_blp_level0(path):
     raw = open(path, 'rb').read()

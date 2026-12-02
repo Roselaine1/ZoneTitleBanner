@@ -1647,7 +1647,7 @@ ns.ART.lochmodan = {
 ns.ART.wetlands = {
     kind = "scene", wide = true, size = 960, base = "art_wtW_base", glow = { 0.75, 0.85, 0.85, 0.05 },
     flips = {
-        { "art_wtW_rain", depth = "front", loop = 1, alpha = 0.55 },
+        { "art_wtW_rain", depth = "front", loop = 1, alpha = 0.55, wx = "rain", wxBase = 0.3 },
         { "art_wtW_water", loop = 4, alpha = 0.7 },
         { "art_wtW_mist", depth = "front", loop = 18, alpha = 0.75 },
     },
@@ -1846,6 +1846,7 @@ ns.ART.westernplaguelands = {
     textShade = 0.72,
 }
 ns.ART.easternplaguelands = {
+    grand = 0.7, arrival = { 1018, 262, size = 1000, rgb = { 0.45, 1, 0.4 }, alpha = 0.6 },
     kind = "scene", wide = true, size = 960, base = "art_eplW_base", glow = { 0.5, 1, 0.45, 0.07 },
     flips = {
         { "art_eplW_smoke", depth = "back", loop = 16, alpha = 0.6 },
@@ -1956,7 +1957,7 @@ ns.ART.desolace = {
 ns.ART.dustwallow = {
     kind = "scene", wide = true, size = 960, base = "art_dswW_base", glow = { 0.8, 0.88, 0.85, 0.05 },
     flips = {
-        { "art_dswW_rain", depth = "front", loop = 1, alpha = 0.45 },
+        { "art_dswW_rain", depth = "front", loop = 1, alpha = 0.45, wx = "rain", wxBase = 0.3 },
         { "art_dswW_water", loop = 5, alpha = 0.7 },
         { "art_dswW_mist", depth = "front", loop = 18, alpha = 0.75 },
     },
@@ -2058,6 +2059,7 @@ ns.ART.azshara = {
     textShade = 0.72,
 }
 ns.ART.silithus = {
+    grand = 0.7, arrival = { 1025, 545, size = 900, rgb = { 1, 0.7, 0.25 }, alpha = 0.6 },
     kind = "scene", wide = true, size = 960, base = "art_siW_base", glow = { 1, 0.75, 0.4, 0.06 },
     flips = {
         { "art_siW_storm", depth = "back", loop = 16, alpha = 0.55 },
@@ -2182,6 +2184,7 @@ ns.ART.theramore = {
 }
 ns.ART.hyjal = {
     nightArt = true,
+    grand = 0.7, arrival = { 1024, 160, size = 1100, rgb = { 0.7, 0.6, 1 }, alpha = 0.6 },
     kind = "scene", wide = true, size = 960, base = "art_hjW_base", glow = { 0.65, 0.6, 1, 0.07 },
     flips = {
         { "art_hjW_falls", loop = 2, alpha = 0.9 },
@@ -2465,6 +2468,8 @@ local SC = { flips = {}, pool = {} }
 SC.back = Tex(artMid, "BORDER", 1, "glow", "ADD")
 SC.base = Tex(artMid, "BORDER", 3, nil, "BLEND")
 SC.lit = Tex(artMid, "BORDER", 4, nil, "ADD"); SC.lit:Hide()   -- lightning lighting up the painting
+SC.wx = { Tex(artMid, "ARTWORK", 4, nil, "ADD"), Tex(artMid, "ARTWORK", 4, nil, "ADD") }   -- real weather over the painting
+SC.wx[1]:Hide(); SC.wx[2]:Hide()
 for i = 1, 8 do
     SC.flips[i] = { Tex(artMid, "ARTWORK", math.min(i, 3), nil, "ADD"), Tex(artMid, "ARTWORK", math.min(i, 3), nil, "ADD") }
     SC.flips[i][1]:Hide(); SC.flips[i][2]:Hide()
@@ -2522,6 +2527,7 @@ local function HideArt()
     for _, t in ipairs(GZ.wglow) do t:Hide() end
     SC.back:Hide(); SC.base:Hide(); SC.lit:Hide()
     for _, pair in ipairs(SC.flips) do pair[1]:Hide(); pair[2]:Hide() end
+    SC.wx[1]:Hide(); SC.wx[2]:Hide()
     for _, p in ipairs(SC.pool) do p.alive = false; p.tex:Hide() end
     for _, l in ipairs(SC.lights) do l:Hide() end
     SC.beamR:Hide(); SC.beamL:Hide()
@@ -2959,8 +2965,18 @@ function SC.Grade(a)
     return r, g, b, lights
 end
 
+-- how much of a weather kind is falling right now (0 when it isn't); storms count as rain
+function SC.WxAmt(k)
+    local m = mood.kind
+    if m == k or (k == "rain" and m == "storm") then return math.min(1, 0.5 + 0.6 * (mood.i or 0)) end
+    return 0
+end
+SC.WX_LAYER = { rain = { "art_wx_rain", loop = 0.9, alpha = 0.5 }, storm = { "art_wx_rain", loop = 0.7, alpha = 0.7 }, sand = { "art_wx_sand", loop = 7, alpha = 0.75 } }
+SC.WX_SNOW = { "snow", rate = 6, prefill = 30, size = 9, rgb = { 0.95, 0.97, 1 }, alpha = 0.9, wind = 35, fall = 60 }
+
 function SC.Setup(a, tint, district)
-    SC.grand = a.capital and not district   -- the grand arrival only plays on entering the city itself
+    SC.grand = (a.capital or a.grand) and not district   -- the grand arrival only plays on entering the city itself
+    SC.grandK = a.capital and 1 or (a.grand or 0)       -- big zones get a softer version of it
     SC.tint = tint
     SC.base:SetTexture(MEDIA .. a.base); SC.base:SetSize(a.size, a.ah or a.size)
     SC.base:SetPoint("CENTER", SC.base:GetParent(), "TOP", 0, EMBLEM_Y)
@@ -2980,7 +2996,7 @@ function SC.Setup(a, tint, district)
                 tx:SetTexture(MEDIA .. fl[1]); tx:SetBlendMode(fl.blend and "BLEND" or "ADD")
                 tx:ClearAllPoints()
                 if fl.box then
-                    local k, b = a.size / 1024, fl.box
+                    local k, b = a.size / (a.cw or 1024), fl.box
                     tx:SetSize((b[3] - b[1]) * k, (b[4] - b[2]) * k)
                     tx:SetPoint("CENTER", tx:GetParent(), "TOP", ArtPoint(a, (b[1] + b[3]) / 2, (b[2] + b[4]) / 2))
                 else
@@ -3013,6 +3029,35 @@ function SC.Setup(a, tint, district)
     end
     for _, p in ipairs(SC.pool) do p.alive = false; p.tex:Hide() end
     SC.acc = {}
+    -- the real weather: rain, storms and sandstorms sweep over the painting, snow falls in front of it.
+    -- A painting with its own layer for that weather (Wetlands rain) uses that instead.
+    SC.parts = a.parts or {}
+    SC.wxL = nil
+    local wk = (not a.indoor) and mood.kind
+    local own = false
+    for _, fl in ipairs(a.flips or {}) do
+        if fl.wx and wk and SC.WxAmt(fl.wx) > 0 then own = true end
+    end
+    if wk and SC.WX_LAYER[wk] and not own then
+        SC.wxL = SC.WX_LAYER[wk]
+        for _, tx in ipairs(SC.wx) do
+            tx:SetParent(hostFront); tx:SetTexture(MEDIA .. SC.wxL[1]); tx:ClearAllPoints()
+            tx:SetSize(a.size, a.ah or a.size); tx:SetPoint("CENTER", tx:GetParent(), "TOP", 0, EMBLEM_Y)
+            tx:SetVertexColor(1, 1, 1, 0); tx:Show()
+        end
+    else
+        SC.wx[1]:Hide(); SC.wx[2]:Hide()
+    end
+    if wk == "snow" then
+        local w = a.cw or 1024
+        SC.wxSnow = SC.wxSnow or {}
+        for kk, v in pairs(SC.WX_SNOW) do SC.wxSnow[kk] = v end
+        SC.wxSnow.box = { w * 0.07, 60, w * 0.93, 900 }
+        SC.wxSnow.rate = SC.WX_SNOW.rate * (0.5 + (mood.i or 0))
+        SC.parts = {}
+        for _, s in ipairs(a.parts or {}) do SC.parts[#SC.parts + 1] = s end
+        SC.parts[#SC.parts + 1] = SC.wxSnow
+    end
     for i, l in ipairs(SC.lights) do
         local d = a.lights and a.lights[i]
         if d then
@@ -3025,7 +3070,7 @@ function SC.Setup(a, tint, district)
         end
     end
     -- start with the air already full of snow, so it doesn't begin empty
-    for _, s in ipairs(a.parts or {}) do
+    for _, s in ipairs(SC.parts) do
         SC.acc[s] = 0
         if s.prefill then for _ = 1, s.prefill do SceneSpawn(s, true) end end
     end
@@ -3048,16 +3093,17 @@ end
 
 function SC.Update(a, t, dt)
     -- capitals: the arrival swells around the one-second mark, then settles
-    local bell = SC.grand and math.exp(-((t - 1.0) / 0.75) ^ 2) or 0
+    local bell = SC.grand and (SC.grandK or 1) * math.exp(-((t - 1.0) / 0.75) ^ 2) or 0
     if SC.grand then
         local c = (a.arrival and a.arrival.rgb) or { 1, 0.9, 0.7 }
         local u = Clamp01(t / 2.8)
         local bs = (a.ah or a.size) * (0.7 + 1.1 * EaseOut(u))
         SC.burst:SetSize(bs * 1.6, bs)
         SC.burst:SetRotation(t * 0.12)
-        SC.burst:SetVertexColor(c[1], c[2], c[3], 0.55 * math.sin(math.pi * u) * (1 - u * 0.3))
-        SC.flare:SetVertexColor(c[1], c[2], c[3], 0.45 * math.exp(-((t - 0.45) / 0.35) ^ 2))
-        SC.arrive:SetVertexColor(c[1], c[2], c[3], (a.arrival and a.arrival.alpha or 0.8) * bell + 0.12 * EaseOut((t - 1.5) / 2))
+        local gk = SC.grandK or 1
+        SC.burst:SetVertexColor(c[1], c[2], c[3], gk * 0.55 * math.sin(math.pi * u) * (1 - u * 0.3))
+        SC.flare:SetVertexColor(c[1], c[2], c[3], gk * 0.45 * math.exp(-((t - 0.45) / 0.35) ^ 2))
+        SC.arrive:SetVertexColor(c[1], c[2], c[3], gk * ((a.arrival and a.arrival.alpha or 0.8) * bell + 0.12 * EaseOut((t - 1.5) / 2)))
     end
     local k = a.size / (a.cw or 1024)
     local e = EaseOut((t - 0.15) / 1.5)
@@ -3088,6 +3134,7 @@ function SC.Update(a, t, dt)
         if fl.day then vis = vis * (1 - night * fl.day) end
         if fl.part then vis = vis * (1 - 0.65 * bell) end
         if fl.surge then vis = vis * (1 + 1.4 * bell) end
+        if fl.wx then vis = vis * ((fl.wxBase or 0) + (1 - (fl.wxBase or 0)) * SC.WxAmt(fl.wx)) end
         local ft = t
         if SC.grand and fl.blend then ft = t + 2.4 * (1 - math.exp(-t * 1.3)) end   -- banners whip up on arrival
         local pos = (ft * 32 / fl.loop) % 32
@@ -3098,6 +3145,15 @@ function SC.Update(a, t, dt)
         if fl.blend then cr, cg, cb = cr * gr, cg * gg, cb * gb end   -- painted pieces (banners) take the same grade
         pair[1]:SetVertexColor(cr, cg, cb, fl.blend and vis or vis * (1 - mix))
         pair[2]:SetVertexColor(cr, cg, cb, vis * mix)
+    end
+    if SC.wxL then
+        local L = SC.wxL
+        local amt = SC.WxAmt(L == SC.WX_LAYER.sand and "sand" or "rain")
+        local vis = L.alpha * amt * EaseOut((t - 0.3) / 1.2)
+        local pos = (t * 32 / L.loop) % 32
+        local f0 = math.floor(pos); local mix = pos - f0
+        SC.wx[1]:SetTexCoord(Cell(f0, 8, 4)); SC.wx[2]:SetTexCoord(Cell((f0 + 1) % 32, 8, 4))
+        SC.wx[1]:SetVertexColor(gr, gg, gb, vis * (1 - mix)); SC.wx[2]:SetVertexColor(gr, gg, gb, vis * mix)
     end
     -- lighthouse beam: sweeps round, long when side-on, flaring the lamp as it faces you
     SC.flash = 0
@@ -3122,7 +3178,7 @@ function SC.Update(a, t, dt)
         end
     end
     -- particles
-    for _, s in ipairs(a.parts or {}) do
+    for _, s in ipairs(SC.parts or a.parts or {}) do
         local rate = s.rate
         if s.night then rate = rate * ((s.dayRate or 0.3) + (1 - (s.dayRate or 0.3)) * night) end
         SC.acc[s] = (SC.acc[s] or 0) + dt * rate
