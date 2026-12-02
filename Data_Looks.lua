@@ -257,6 +257,7 @@ ns.ART_ASSIGN = {
     darnassus = { "Darnassus" },
     durotar = { "Durotar" },
     redridge = { "Redridge Mountains" },
+    hinterlands = { "The Hinterlands" },
     orgrimmar = { "Orgrimmar" },
     thunderbluff = { "Thunder Bluff" },
     undercity = { "Undercity" },

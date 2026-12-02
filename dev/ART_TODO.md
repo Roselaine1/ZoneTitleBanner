@@ -37,7 +37,7 @@ Capitals first. Every visit there shows off the art.
 - [x] Ironforge, done in 4.4 as a new painting (`wide_ironforge.png`)
 - [ ] Darnassus (`capital_dn.png`)
 - [x] Orgrimmar (`capital_og.png`), done in 4.3 (`wide_orgrimmar.png`)
-- [ ] Thunder Bluff (`capital_tb.png`)
+- [x] Thunder Bluff (`capital_tb.png`), done in 4.6 (`wide_thunderbluff.png`)
 - [x] Undercity (`capital_uc.png`), done in 4.4 (`wide_undercity.png`)
 - [ ] Karazhan / Deadwind Pass (`karazhan_tower.png`)
 - [ ] Gadgetzan / Tanaris (`gadgetzan.png`)
@@ -63,7 +63,7 @@ Capitals first. Every visit there shows off the art.
 
 - [x] **Durotar** (done in 4.3, wide): a red-rock canyon road under a hot orange sky, spiked orcish watchtower and a Horde banner on the cliff, scrubby thornbushes, dust in the air
 - [x] **Redridge Mountains** (done in 4.4, wide): a calm lake below red-roofed stone cottages and an arched stone bridge, autumn trees and rust-red ridges at sunset
-- [ ] **The Hinterlands**: lush green highland hills with crumbling troll ziggurats, a gryphon aerie tower on a crag, misty waterfall
+- [x] **The Hinterlands** (done in 4.6, wide): lush green highland hills with crumbling troll ziggurats, a gryphon aerie tower on a crag, misty waterfall
 - [ ] **Badlands**: cracked red desert mesas and enormous ancient dragon bones half-buried in dust, a lone dwarven dig-site scaffold, harsh sun
 - [ ] **Blasted Lands**: the colossal Dark Portal, a towering ancient stone gateway glowing with swirling green energy, in a blood-red ash wasteland under a burning sky
 - [ ] **Stonetalon Mountains**: towering grey peaks with a giant ancient tree on the summit, and a scarred valley below with goblin logging machines and stumps
