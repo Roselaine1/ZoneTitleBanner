@@ -569,3 +569,49 @@ No reference: generate fresh, new chat
 ```
 Desolace: a wide bleak grey valley seen from a high ridge, a dry cracked riverbed winding through it, scattered tall grey stone pillars and ruined centaur hide camps with drifting smoke, small bleached bones far in the distance, broken mesas fading into haze, a pale grey-violet overcast sky, colourless and lonely, no large skeleton in the foreground. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
 ```
+
+## Towns, inns, Caverns of Time, Hyjal Summit (wide)
+
+No reference: generate each fresh in a new Gemini chat.
+
+#### Alliance town
+
+```
+A small human Alliance village at golden hour: a cobbled crossroads square with a stone well, timber-framed cottages with blue slate roofs and warm glowing windows, a stone chapel with a small bell tower, blue and gold banners on tall poles, a wooden notice board and market stalls, an inn with a hanging lantern sign, green hills and oak trees around it, chimney smoke drifting in warm evening light. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
+```
+
+#### Horde town
+
+```
+A Horde frontier outpost at dusk: spiked wooden palisade walls, round orcish huts with red hide roofs and curved tusk ornaments, tall wooden watchtowers, red and black war banners on poles, a big central bonfire, a weapon rack and a crude forge with glowing coals, a wyvern roost platform on a tower, dusty red earth and dry hills, warm orange firelight. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
+```
+
+#### Night elf town
+
+```
+A night elf village under the moon: graceful curved moonstone arches and buildings with sweeping violet roofs nestled among giant ancient trees, glowing blue-white lanterns hanging from branches, a small moonwell shimmering in the centre, winding stone paths, soft purple and silver moonlight, drifting glowing motes, calm and serene. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
+```
+
+#### Alliance inn (interior)
+
+```
+Inside a cosy Alliance inn: a warm wooden tavern hall with heavy timber beams, a big stone fireplace with a roaring fire, round wooden tables with tankards and candles, a long bar with barrels and bottles on shelves, an iron chandelier with candles, a staircase to rooms upstairs, a blue and gold banner on the wall, golden firelight and soft shadows. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
+```
+
+#### Horde inn (interior, optional)
+
+```
+Inside a Horde inn: a large round hut of timber and hide with a central fire pit under a smoke hole, rough wooden tables and benches, tusks and shields mounted on the posts, hanging hide curtains, kegs and a crude bar, red cloth banners, cauldron bubbling over coals, warm orange firelight and smoky air. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
+```
+
+#### Caverns of Time
+
+```
+The Caverns of Time: an immense desert cavern in golden sandstone, a vast spiralling path winding down into the depths, giant hourglasses and floating bronze rings drifting in the air, streams of glowing golden sand flowing upward and swirling like a river through the cave, ancient bronze dragon statues carved into the walls, warm golden light shining up from the deep below. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
+```
+
+#### Hyjal Summit
+
+```
+Hyjal Summit: the peak of Mount Hyjal beside the colossal roots of the World Tree, night elf moonstone shrines and a glowing moonwell on the summit, ancient giant trees with violet leaves, soft violet and silver moonlight, drifting glowing motes, far below a distant battlefield of fallen stones and broken banners in mist. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
+```
