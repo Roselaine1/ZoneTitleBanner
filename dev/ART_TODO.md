@@ -35,7 +35,7 @@ Capitals first. Every visit there shows off the art.
 
 - [x] Stormwind City (`capital_sw.png`), done in 4.3 (`wide_stormwind.png`)
 - [x] Ironforge, done in 4.4 as a new painting (`wide_ironforge.png`)
-- [ ] Darnassus (`capital_dn.png`)
+- [x] Darnassus (`capital_dn.png`), done in 4.7 (`wide_darnassus.png`)
 - [x] Orgrimmar (`capital_og.png`), done in 4.3 (`wide_orgrimmar.png`)
 - [x] Thunder Bluff (`capital_tb.png`), done in 4.6 (`wide_thunderbluff.png`)
 - [x] Undercity (`capital_uc.png`), done in 4.4 (`wide_undercity.png`)

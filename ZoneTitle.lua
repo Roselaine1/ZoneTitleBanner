@@ -1382,24 +1382,23 @@ ns.ART.stormwind = {
 }
 ns.ART.darnassus = {
     nightArt = true,
-    arrival = { 512, 818, size = 620, rgb = { 0.6, 0.75, 1 }, alpha = 0.85 },
-    kind = "scene", capital = true, size = 390, base = "art_dn_base", glow = { 0.6, 0.55, 1, 0.09 },
+    arrival = { 1022, 822, size = 1100, rgb = { 0.6, 0.75, 1 }, alpha = 0.85 },
+    kind = "scene", capital = true, wide = true, size = 960, base = "art_dnW_base", glow = { 0.6, 0.55, 1, 0.08 },
     flips = {
-        { "art_dn_beams", depth = "back", box = { 68, 76, 960, 696 }, loop = 9, alpha = 0.6 },
-        { "art_dn_water", box = { 256, 692, 772, 868 }, loop = 2.4, alpha = 0.95 },
+        { "art_dnW_beams", depth = "back", loop = 9, alpha = 0.6 },
+        { "art_dnW_water", loop = 2.4, alpha = 0.95 },
     },
     lights = {
-        { 512, 818, size = 360, rgb = { 0.6, 0.75, 1 }, alpha = 0.35, period = 4.5 },
-        { 512, 448, size = 90, rgb = { 0.8, 0.85, 1 }, alpha = 0.55, period = 3.2 },
-        { 512, 622, size = 110, rgb = { 0.8, 0.85, 1 }, alpha = 0.6, period = 3.2 },
-        { 512, 388, size = 70, rgb = { 0.8, 0.85, 1 }, alpha = 0.5, period = 3.2 },
-        { 512, 690, size = 160, rgb = { 0.75, 0.82, 1 }, alpha = 0.4, period = 2.6 },
+        { 1022, 822, size = 520, rgb = { 0.6, 0.75, 1 }, alpha = 0.35, period = 4.5 },
+        { 1022, 451, size = 110, rgb = { 0.8, 0.85, 1 }, alpha = 0.55, period = 3.2 },
+        { 1022, 625, size = 130, rgb = { 0.8, 0.85, 1 }, alpha = 0.6, period = 3.2 },
+        { 1022, 700, size = 220, rgb = { 0.75, 0.82, 1 }, alpha = 0.4, period = 2.6 },
     },
     parts = {
-        { "wisp", rate = 1.3, prefill = 8, box = { 330, 790, 690, 840 }, size = 36, rgb = { 0.6, 0.75, 1 }, alpha = 0.7, wander = 22, rise = 38 },
-        { "leaf", rate = 1.2, box = { 150, 120, 880, 330 }, floor = 860, size = 16, rgb = { 0.65, 0.5, 1 }, alpha = 0.8, wind = 6, fall = 22 },
-        { "firefly", rate = 1.2, box = { 150, 500, 880, 880 }, size = 18, rgb = { 0.75, 0.85, 1 }, alpha = 0.75 },
-        { "mote", rate = 1.2, box = { 380, 150, 650, 600 }, size = 10, rgb = { 0.85, 0.9, 1 }, alpha = 0.5, wander = 16, rise = -12 },
+        { "wisp", rate = 1.6, prefill = 10, box = { 800, 790, 1240, 850 }, size = 44, rgb = { 0.6, 0.75, 1 }, alpha = 0.7, wander = 26, rise = 40 },
+        { "leaf", rate = 2, box = { 150, 60, 1900, 330 }, floor = 900, size = 20, rgb = { 0.65, 0.5, 1 }, alpha = 0.8, wind = 8, fall = 24 },
+        { "firefly", rate = 1.6, box = { 200, 500, 1850, 900 }, size = 20, rgb = { 0.75, 0.85, 1 }, alpha = 0.75 },
+        { "mote", rate = 1.4, box = { 850, 150, 1200, 600 }, size = 11, rgb = { 0.85, 0.9, 1 }, alpha = 0.5, wander = 18, rise = -12 },
     },
     textShade = 0.72,
 }
