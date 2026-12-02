@@ -240,8 +240,6 @@ ns.ART_ASSIGN = {
     hourglass = { "Caverns of Time" },
     gadgetzan = { "Tanaris", "Gadgetzan", "Steamwheedle Port" },
     -- general scenes
-    forest = { "Elwynn Forest", "Hillsbrad Foothills", "Feralas" },
-    forest_moon = { "Ashenvale", "Teldrassil", "Darkshore", "Moonglade" },
     snow_peaks = { "Dun Morogh", "Winterspring", "Alterac Mountains" },
     plains = { "The Barrens", "Mulgore", "Westfall", "Arathi Highlands", "Loch Modan" },
     swamp = { "Swamp of Sorrows", "Dustwallow Marsh", "Wetlands" },
@@ -259,6 +257,13 @@ ns.ART_ASSIGN = {
     redridge = { "Redridge Mountains" },
     hinterlands = { "The Hinterlands" },
     badlands = { "Badlands" },
+    elwynn = { "Elwynn Forest" },
+    hillsbrad = { "Hillsbrad Foothills" },
+    feralas = { "Feralas" },
+    ashenvale = { "Ashenvale" },
+    teldrassil = { "Teldrassil" },
+    darkshore = { "Darkshore" },
+    moonglade = { "Moonglade" },
     dark_portal = { "Blasted Lands" },
     orgrimmar = { "Orgrimmar" },
     thunderbluff = { "Thunder Bluff" },
@@ -274,11 +279,6 @@ ns.ART_ASSIGN = {
 
 -- per-zone colour for shared scene art, so the same painting feels different in each zone
 ns.ART_TINT = {
-    ["Hillsbrad Foothills"] = { 0.95, 1.0, 0.92 },
-    ["Feralas"]             = { 0.84, 1.0, 0.86 },
-    ["Teldrassil"]          = { 0.92, 0.85, 1.0 },
-    ["Darkshore"]           = { 0.80, 0.86, 0.95 },
-    ["Moonglade"]           = { 0.90, 0.95, 1.0 },
     ["Winterspring"]        = { 0.92, 0.96, 1.0 },
     ["Alterac Mountains"]   = { 0.86, 0.86, 0.90 },
     ["The Barrens"]         = { 1.0, 0.86, 0.62 },

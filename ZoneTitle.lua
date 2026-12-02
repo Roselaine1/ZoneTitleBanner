@@ -1465,6 +1465,127 @@ ns.ART.undercity = {
     },
     textShade = 0.72,
 }
+ns.ART.elwynn = {
+    kind = "scene", wide = true, size = 960, base = "art_elwW_base", glow = { 1, 0.9, 0.6, 0.05 },
+    flips = {
+        { "art_elwW_shafts", depth = "back", loop = 8, alpha = 0.5 },
+        { "art_elwW_water", loop = 2.6, alpha = 0.85 },
+    },
+    lights = {
+        { 1091, 218, size = 900, rgb = { 1, 0.9, 0.6 }, alpha = 0.12, period = 7 },
+        { 1033, 553, size = 60, rgb = { 1, 0.75, 0.35 }, alpha = 0.5, flicker = true },
+        { 1120, 553, size = 60, rgb = { 1, 0.75, 0.35 }, alpha = 0.5, flicker = true },
+    },
+    parts = {
+        { "mote", rate = 1.5, box = { 1132, 375, 1146, 385 }, size = 26, rgb = { 0.6, 0.58, 0.55 }, alpha = 0.35, wander = 10, rise = 26 },
+        { "leaf", rate = 2.2, box = { 150, 100, 1900, 380 }, floor = 950, size = 20, rgb = { 0.8, 0.78, 0.35 }, alpha = 0.9, wind = 14, fall = 30 },
+        { "bird", rate = 0.3, box = { 300, 80, 1750, 300 }, size = 26, rgb = { 0.15, 0.12, 0.1 }, alpha = 0.85 },
+        { "mote", rate = 1.2, box = { 200, 500, 1850, 900 }, size = 11, rgb = { 1, 0.95, 0.75 }, alpha = 0.45, wander = 30, rise = 5 },
+        { "firefly", rate = 1.4, box = { 200, 550, 1850, 950 }, size = 22, rgb = { 1, 0.88, 0.45 }, night = true, dayRate = 0, dayAlpha = 0 },
+    },
+    textShade = 0.7,
+}
+ns.ART.hillsbrad = {
+    kind = "scene", wide = true, size = 960, base = "art_hilW_base", glow = { 1, 0.95, 0.8, 0.05 },
+    flips = { { "art_hilW_water", loop = 5, alpha = 0.85 } },
+    spin = { 830, 475, file = "art_hilW_sails", size = 208, period = 11 },
+    lights = { { 1200, 180, size = 1000, rgb = { 1, 0.95, 0.85 }, alpha = 0.1, period = 8 } },
+    parts = {
+        { "leaf", rate = 2, box = { 200, 450, 1850, 700 }, floor = 980, size = 18, rgb = { 1, 0.8, 0.9 }, alpha = 0.9, wind = 16, fall = 24 },
+        { "bird", rate = 0.4, box = { 250, 120, 1800, 380 }, size = 26, rgb = { 0.15, 0.15, 0.18 }, alpha = 0.85 },
+        { "firefly", rate = 1.2, box = { 200, 600, 1850, 950 }, size = 20, rgb = { 1, 0.9, 0.5 }, night = true, dayRate = 0, dayAlpha = 0 },
+    },
+    textShade = 0.7,
+}
+ns.ART.feralas = {
+    kind = "scene", wide = true, size = 960, base = "art_ferW_base", glow = { 0.8, 1, 0.75, 0.05 },
+    flips = {
+        { "art_ferW_shafts", depth = "back", loop = 9, alpha = 0.5 },
+        { "art_ferW_falls", loop = 2, alpha = 0.9 },
+        { "art_ferW_water", loop = 2.6, alpha = 0.8 },
+        { "art_ferW_mist", depth = "front", loop = 18, alpha = 0.7 },
+    },
+    lights = { { 1400, 220, size = 800, rgb = { 0.95, 1, 0.75 }, alpha = 0.12, period = 7 } },
+    parts = {
+        { "mote", rate = 3, box = { 575, 690, 690, 730 }, size = 12, rgb = { 0.9, 0.95, 1 }, alpha = 0.55, wander = 20, rise = 32 },
+        { "leaf", rate = 1.8, box = { 150, 80, 1900, 380 }, floor = 950, size = 20, rgb = { 0.55, 0.8, 0.35 }, alpha = 0.9, wind = 10, fall = 26 },
+        { "bird", rate = 0.3, box = { 300, 80, 1750, 300 }, size = 26, rgb = { 0.1, 0.12, 0.08 }, alpha = 0.85 },
+        { "firefly", rate = 1.4, box = { 200, 550, 1850, 950 }, size = 22, rgb = { 0.8, 1, 0.5 }, night = true, dayRate = 0, dayAlpha = 0 },
+    },
+    textShade = 0.7,
+}
+ns.ART.ashenvale = {
+    nightArt = true,
+    kind = "scene", wide = true, size = 960, base = "art_ashW_base", glow = { 0.55, 0.6, 1, 0.07 },
+    flips = {
+        { "art_ashW_water", loop = 6, alpha = 0.85 },
+        { "art_ashW_mist", depth = "front", loop = 18, alpha = 0.7 },
+    },
+    lights = {
+        { 858, 655, size = 340, rgb = { 0.6, 0.75, 1 }, alpha = 0.5, period = 4 },
+        { 1276, 193, size = 320, rgb = { 0.8, 0.85, 1 }, alpha = 0.3, period = 7 },
+    },
+    parts = {
+        { "wisp", rate = 1.4, prefill = 4, box = { 800, 620, 920, 660 }, size = 40, rgb = { 0.6, 0.75, 1 }, alpha = 0.7, wander = 22, rise = 38 },
+        { "firefly", rate = 2, box = { 200, 300, 1850, 900 }, size = 18, rgb = { 0.75, 0.7, 1 }, alpha = 0.8 },
+        { "leaf", rate = 1.4, box = { 150, 60, 1900, 330 }, floor = 950, size = 18, rgb = { 0.6, 0.5, 1 }, alpha = 0.8, wind = 8, fall = 22 },
+    },
+    textShade = 0.72,
+}
+ns.ART.teldrassil = {
+    nightArt = true,
+    kind = "scene", wide = true, size = 960, base = "art_telW_base", glow = { 0.6, 0.55, 1, 0.07 },
+    flips = { { "art_telW_mist", depth = "front", loop = 18, alpha = 0.75 } },
+    lights = {
+        { 441, 531, size = 110, rgb = { 0.6, 0.75, 1 }, alpha = 0.6, flicker = true },
+        { 646, 544, size = 90, rgb = { 0.6, 0.75, 1 }, alpha = 0.55, flicker = true },
+        { 1078, 654, size = 110, rgb = { 0.6, 0.75, 1 }, alpha = 0.6, flicker = true },
+        { 1262, 698, size = 120, rgb = { 0.6, 0.75, 1 }, alpha = 0.6, flicker = true },
+        { 1421, 611, size = 90, rgb = { 0.6, 0.75, 1 }, alpha = 0.55, flicker = true },
+        { 1639, 589, size = 90, rgb = { 0.6, 0.75, 1 }, alpha = 0.55, flicker = true },
+        { 1050, 860, size = 900, rgb = { 0.65, 0.6, 1 }, alpha = 0.12, period = 5 },
+    },
+    parts = {
+        { "wisp", rate = 1.2, box = { 300, 500, 1800, 850 }, size = 36, rgb = { 0.6, 0.7, 1 }, alpha = 0.6, wander = 30, rise = 16 },
+        { "firefly", rate = 2, box = { 200, 300, 1850, 950 }, size = 18, rgb = { 0.7, 0.85, 1 }, alpha = 0.8 },
+        { "leaf", rate = 1.4, box = { 150, 60, 1900, 330 }, floor = 950, size = 18, rgb = { 0.65, 0.5, 1 }, alpha = 0.8, wind = 6, fall = 22 },
+    },
+    textShade = 0.72,
+}
+ns.ART.darkshore = {
+    nightArt = true,
+    kind = "scene", wide = true, size = 960, base = "art_dksW_base", glow = { 0.55, 0.65, 0.9, 0.06 },
+    flips = {
+        { "art_dksW_water", loop = 5, alpha = 0.9 },
+        { "art_dksW_mist", depth = "front", loop = 18, alpha = 0.75 },
+    },
+    lights = { { 1328, 291, size = 380, rgb = { 0.8, 0.85, 1 }, alpha = 0.35, period = 7 } },
+    parts = {
+        { "mote", rate = 3, box = { 900, 690, 1900, 820 }, size = 12, rgb = { 0.9, 0.95, 1 }, alpha = 0.5, wander = 20, rise = 35 },
+        { "firefly", rate = 1, box = { 200, 400, 1000, 900 }, size = 18, rgb = { 0.7, 0.85, 1 }, alpha = 0.6 },
+        { "bird", rate = 0.25, box = { 300, 100, 1800, 380 }, size = 24, rgb = { 0.05, 0.06, 0.08 }, alpha = 0.8 },
+    },
+    textShade = 0.72,
+}
+ns.ART.moonglade = {
+    nightArt = true,
+    kind = "scene", wide = true, size = 960, base = "art_mglW_base", glow = { 0.5, 0.8, 0.9, 0.06 },
+    flips = {
+        { "art_mglW_aurora", depth = "back", loop = 12, alpha = 0.9 },
+        { "art_mglW_water", loop = 6, alpha = 0.85 },
+    },
+    lights = {
+        { 1225, 157, size = 320, rgb = { 0.85, 0.9, 1 }, alpha = 0.3, period = 7 },
+        { 1193, 538, size = 260, rgb = { 0.6, 0.9, 1 }, alpha = 0.45, period = 4 },
+        { 371, 575, size = 90, rgb = { 0.6, 0.9, 1 }, alpha = 0.55, flicker = true },
+        { 1435, 770, size = 90, rgb = { 0.6, 0.9, 1 }, alpha = 0.55, flicker = true },
+    },
+    parts = {
+        { "wisp", rate = 1.4, box = { 600, 600, 1700, 720 }, size = 36, rgb = { 0.55, 0.9, 1 }, alpha = 0.6, wander = 30, rise = 18 },
+        { "firefly", rate = 2, box = { 200, 500, 1850, 950 }, size = 18, rgb = { 0.6, 1, 0.9 }, alpha = 0.8 },
+    },
+    textShade = 0.72,
+}
 ns.ART.badlands = {
     kind = "scene", wide = true, size = 960, base = "art_blW_base", glow = { 1, 0.55, 0.25, 0.06 },
     flips = { { "art_blW_dust", depth = "front", loop = 13, alpha = 0.75 } },
@@ -1736,6 +1857,7 @@ end
 SC.lights = {}
 SC.beamR = Tex(artMid, "ARTWORK", 3, nil, "ADD"); SC.beamL = Tex(artMid, "ARTWORK", 3, nil, "ADD")
 SC.beamR:Hide(); SC.beamL:Hide()
+SC.spin = Tex(artMid, "ARTWORK", 2, nil, "BLEND"); SC.spin:Hide()   -- something that turns: windmill sails
 -- capital arrival: a burst of rays, a flash, and a flare at the city's heart
 SC.burst  = Tex(artMid, "ARTWORK", 5, "rays", "ADD"); SC.burst:Hide()
 SC.flare  = Tex(artMid, "ARTWORK", 5, "glow", "ADD"); SC.flare:Hide()
@@ -1784,7 +1906,7 @@ local function HideArt()
     for _, p in ipairs(SC.pool) do p.alive = false; p.tex:Hide() end
     for _, l in ipairs(SC.lights) do l:Hide() end
     SC.beamR:Hide(); SC.beamL:Hide()
-    SC.burst:Hide(); SC.flare:Hide(); SC.arrive:Hide()
+    SC.burst:Hide(); SC.flare:Hide(); SC.arrive:Hide(); SC.spin:Hide()
 end
 
 local function SetupArcane(a)
@@ -2251,6 +2373,15 @@ function SC.Setup(a, tint, district)
             end
         end
     end
+    if a.spin then
+        local k = a.size / (a.cw or 1024)
+        SC.spin:SetTexture(MEDIA .. a.spin.file)
+        SC.spin:SetSize(a.spin.size * k, a.spin.size * k)
+        SC.spin:ClearAllPoints(); SC.spin:SetPoint("CENTER", SC.spin:GetParent(), "TOP", ArtPoint(a, a.spin[1], a.spin[2]))
+        SC.spin:SetVertexColor(1, 1, 1, 0); SC.spin:Show()
+    else
+        SC.spin:Hide()
+    end
     if a.beam then
         SC.beamR:SetTexture(MEDIA .. a.beam.file); SC.beamL:SetTexture(MEDIA .. a.beam.file)
         SC.beamR:SetTexCoord(0, 1, 0, 1); SC.beamL:SetTexCoord(1, 0, 0, 1)
@@ -2316,6 +2447,10 @@ function SC.Update(a, t, dt)
     if SC.tint then tr, tg, tb = SC.tint[1], SC.tint[2], SC.tint[3] end
     local gr, gg, gb, glights = SC.Grade(a)
     SC.grade = { gr, gg, gb }
+    if a.spin then
+        SC.spin:SetRotation(-t * PI2 / (a.spin.period or 10))
+        SC.spin:SetVertexColor(tr * gr, tg * gg, tb * gb, 0.95 * e)
+    end
     SC.base:SetVertexColor(tr * gr, tg * gg, tb * gb, 0.92 * e)
     if a.indoor then SC.lit:Hide() else
         SC.lit:SetVertexColor(0.75, 0.8, 1, 0.5 * (mood.flash or 0) * e)

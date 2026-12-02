@@ -49,7 +49,7 @@ Capitals first. Every visit there shows off the art.
 - [ ] Horde towns (`place_horde.png`)
 - [ ] Night elf towns (`place_nelf_town.png`)
 - [ ] Alliance inns (`place_inn.png`)
-- [ ] Forest: Elwynn, Hillsbrad, Feralas and the moonlit night elf zones (`scene_forest.png`)
+- [x] Forest: replaced in 4.9 by seven zone paintings (`wide_elwynn`, `wide_hillsbrad`, `wide_feralas`, `wide_ashenvale`, `wide_teldrassil`, `wide_darkshore`, `wide_moonglade`)
 - [ ] Snowy peaks: Dun Morogh, Winterspring, Alterac (`scene_snow.png`)
 - [ ] Plains: Barrens, Mulgore, Westfall, Arathi, Loch Modan (`scene_plains.png`)
 - [ ] Swamp: Swamp of Sorrows, Dustwallow, Wetlands (`scene_swamp.png`)
