@@ -34,11 +34,11 @@ Negative / avoid: `people, figures, characters, hands, faces, statues of people,
 Capitals first. Every visit there shows off the art.
 
 - [x] Stormwind City (`capital_sw.png`), done in 4.3 (`wide_stormwind.png`)
-- [ ] Ironforge (`capital_if.png`)
+- [x] Ironforge, done in 4.4 as a new painting (`wide_ironforge.png`)
 - [ ] Darnassus (`capital_dn.png`)
 - [x] Orgrimmar (`capital_og.png`), done in 4.3 (`wide_orgrimmar.png`)
 - [ ] Thunder Bluff (`capital_tb.png`)
-- [ ] Undercity (`capital_uc.png`)
+- [x] Undercity (`capital_uc.png`), done in 4.4 (`wide_undercity.png`)
 - [ ] Karazhan / Deadwind Pass (`karazhan_tower.png`)
 - [ ] Gadgetzan / Tanaris (`gadgetzan.png`)
 - [ ] Caverns of Time (`caverns_hourglass.png`)
@@ -62,7 +62,7 @@ Capitals first. Every visit there shows off the art.
 ## 2. Zones with no art yet (prompt A)
 
 - [x] **Durotar** (done in 4.3, wide): a red-rock canyon road under a hot orange sky, spiked orcish watchtower and a Horde banner on the cliff, scrubby thornbushes, dust in the air
-- [ ] **Redridge Mountains**: a calm lake below red-roofed stone cottages and an arched stone bridge, autumn trees and rust-red ridges at sunset
+- [x] **Redridge Mountains** (done in 4.4, wide): a calm lake below red-roofed stone cottages and an arched stone bridge, autumn trees and rust-red ridges at sunset
 - [ ] **The Hinterlands**: lush green highland hills with crumbling troll ziggurats, a gryphon aerie tower on a crag, misty waterfall
 - [ ] **Badlands**: cracked red desert mesas and enormous ancient dragon bones half-buried in dust, a lone dwarven dig-site scaffold, harsh sun
 - [ ] **Blasted Lands**: the colossal Dark Portal, a towering ancient stone gateway glowing with swirling green energy, in a blood-red ash wasteland under a burning sky
