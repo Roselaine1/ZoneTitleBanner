@@ -3270,12 +3270,22 @@ local function SetupArt(key, lk)
     local sc = (ZoneTitleBannerDB and ZoneTitleBannerDB.artScale) or 0.62
     if not a._s0 then a._s0 = { size = a.size, ravenSize = a.ravenSize, ravenRX = a.ravenRX, ravenRY = a.ravenRY, bloom = a.bloom } end
     if a.wide then sc = sc / 0.62 end   -- wide paintings span the banner at the default art size
+    -- fit the screen: at the default size a painting never takes more than 55% of the screen's width or
+    -- 40% of its height, whatever the resolution or UI scale (the Art size option still scales from there)
+    do
+        local rel = banner:GetEffectiveScale() / UIParent:GetEffectiveScale()
+        local sw, sh = UIParent:GetWidth() / rel, UIParent:GetHeight() / rel
+        local w0 = a._s0.size * (a.wide and 1 or 0.62)
+        local h0 = a.wide and w0 / 2 or w0
+        if w0 > 0 and sw > 0 and sh > 0 then sc = sc * math.min(1, 0.55 * sw / w0, 0.40 * sh / h0) end
+        ns.artFitW = 0.75 * sw
+    end
     for f0, v in pairs(a._s0) do a[f0] = v * sc end
     a.cw = a.wide and 2048 or 1024
     a.ah = a.wide and a.size / 2 or a.size
     if a.base and not a.wide and not (ZoneTitleBannerDB and ZoneTitleBannerDB.noWings) then
         artWing:SetTexture(MEDIA .. a.base .. "_wing")
-        artWing:SetSize(math.max(a.size * 3.6, 900), a.size * 0.95)
+        artWing:SetSize(math.min(math.max(a.size * 3.6, 900), ns.artFitW or 900), a.size * 0.95)
         artWing:ClearAllPoints(); artWing:SetPoint("CENTER", artWing:GetParent(), "TOP", 0, EMBLEM_Y)
         artWing:SetVertexColor(1, 1, 1, 0); artWing:Show()
     end
