@@ -1,0 +1,17 @@
+* text=auto
+*.lua text eol=crlf
+*.toc text eol=crlf
+*.txt text eol=crlf
+*.tga binary
+*.blp binary
+*.png binary
+*.mp3 binary
+*.ogg binary
+
+# Left out of the release zip players download
+/.github export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/dev export-ignore
+/README.md export-ignore
+/CLAUDE.md export-ignore

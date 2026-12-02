@@ -1,0 +1,6 @@
+Thumbs.db
+.DS_Store
+# your own music stays on your PC and is never committed (see music/README.txt)
+music/*.mp3
+music/*.ogg
+music/*.wav

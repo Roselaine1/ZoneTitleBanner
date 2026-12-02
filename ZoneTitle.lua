@@ -1,0 +1,3288 @@
+-- =====================================================================
+--  ZoneTitleBanner  —  borderless zone titles for WoW: Forever
+--  Every zone gets its own particles, letter entrance, emblem and effect.
+--  Art lives in this addon's media\ folder; your own music goes in music\.
+-- =====================================================================
+local ADDON, ns = ...
+ADDON = ADDON or "ZoneTitleBanner"
+ns = ns or {}
+local MEDIA = "Interface\\AddOns\\" .. ADDON .. "\\media\\"
+local WHITE = "Interface\\Buttons\\WHITE8X8"
+
+local W, H        = 1000, 290     -- banner area (the haze reaches a little past it)
+local TITLE_Y     = -104          -- title centre, from the top of the banner
+local EMBLEM_Y    = -128
+local INTRO       = 2.0           -- seconds the entrance takes before the hold starts
+local DEFAULT_Y   = -40
+
+-- === EVENTS =============================================================
+local f = CreateFrame("Frame")
+f:RegisterEvent("PLAYER_ENTERING_WORLD")
+f:RegisterEvent("ZONE_CHANGED")
+f:RegisterEvent("ZONE_CHANGED_INDOORS")
+f:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+pcall(f.RegisterEvent, f, "WEATHER_CHANGED")   -- only exists on clients with C_Weather
+
+if ZoneTextFrame then
+    ZoneTextFrame:UnregisterAllEvents()
+    ZoneTextFrame:Hide()
+end
+if SubZoneTextFrame then
+    SubZoneTextFrame:UnregisterAllEvents()
+    SubZoneTextFrame:Hide()
+end
+
+-- === HELPERS ============================================================
+local PI2 = math.pi * 2
+
+local function Smooth(tex)
+    if tex.SetSnapToPixelGrid then tex:SetSnapToPixelGrid(false) end
+    if tex.SetTexelSnappingBias then tex:SetTexelSnappingBias(0) end
+    return tex
+end
+
+local function Tex(parent, layer, sub, file, blend)
+    local t = Smooth(parent:CreateTexture(nil, layer, nil, sub or 0))
+    if file then t:SetTexture(MEDIA .. file) end
+    if blend then t:SetBlendMode(blend) end
+    return t
+end
+
+local function HexRGB(h)
+    h = string.gsub(h or "ffffff", "#", "")
+    return tonumber(string.sub(h, 1, 2), 16) / 255, tonumber(string.sub(h, 3, 4), 16) / 255, tonumber(string.sub(h, 5, 6), 16) / 255
+end
+
+local function Clamp01(x)
+    if x < 0 then return 0 elseif x > 1 then return 1 end
+    return x
+end
+local function Lerp(a, b, t) return a + (b - a) * t end
+local function EaseOut(x) x = Clamp01(x); return 1 - (1 - x) ^ 3 end
+local function EaseOutBack(x, s)
+    x = Clamp01(x); s = s or 1.7
+    local c3 = s + 1
+    return 1 + c3 * (x - 1) ^ 3 + s * (x - 1) ^ 2
+end
+-- Piecewise-linear keyframes: keys = { {u, value}, ... } sorted by u
+local function Keys(u, keys)
+    if u <= keys[1][1] then return keys[1][2] end
+    for i = 2, #keys do
+        local k0, k1 = keys[i - 1], keys[i]
+        if u <= k1[1] then return Lerp(k0[2], k1[2], (u - k0[1]) / (k1[1] - k0[1])) end
+    end
+    return keys[#keys][2]
+end
+
+-- === BANNER =============================================================
+local banner = CreateFrame("Frame", "ZoneTitleBanner", UIParent)
+banner:SetSize(W, H)
+banner:SetPoint("TOP", UIParent, "TOP", 0, DEFAULT_Y)
+banner:SetFrameStrata("LOW")
+banner:EnableMouse(false)
+banner:Hide()
+
+-- Soft dark haze (no box, no border) and a breathing tint in the zone's colour
+local veil = Tex(banner, "BACKGROUND", 0, "veil")
+veil:SetPoint("TOPLEFT", -80, 20)
+veil:SetPoint("BOTTOMRIGHT", 80, -20)
+local tint = Tex(banner, "BACKGROUND", 1, "glow", "ADD")
+tint:SetPoint("TOPLEFT", 120, -10)
+tint:SetPoint("BOTTOMRIGHT", -120, 10)
+
+-- Emblem watermark behind the title
+local emblem = Tex(banner, "BORDER", 3, nil, "ADD")
+emblem:SetPoint("CENTER", banner, "TOP", 0, EMBLEM_Y)
+
+-- Glow that sits behind the title letters
+local titleGlow = Tex(banner, "BORDER", 4, "glow", "ADD")
+titleGlow:SetPoint("CENTER", banner, "TOP", 0, TITLE_Y)
+
+-- === SPECIAL EFFECTS ("flairs") ==========================================
+local FLAIRS = {}
+local function Flair(key, tex)
+    FLAIRS[key] = FLAIRS[key] or {}
+    table.insert(FLAIRS[key], tex)
+    tex:Hide()
+    return tex
+end
+
+local rays = Flair("rays", Tex(banner, "BORDER", 0, "rays", "ADD"))
+rays:SetSize(760, 760); rays:SetPoint("CENTER", banner, "TOP", 0, EMBLEM_Y)
+local vortex = Flair("vortex", Tex(banner, "BORDER", 1, "vortex", "ADD"))
+vortex:SetSize(340, 340); vortex:SetPoint("CENTER", banner, "TOP", 0, EMBLEM_Y)
+local aurora = Flair("aurora", Tex(banner, "BORDER", 0, "aurora", "ADD"))
+aurora:SetSize(920, 110)
+local pulse = Flair("pulse", Tex(banner, "BORDER", 1, "glow", "ADD"))
+pulse:SetPoint("TOPLEFT", 140, 0); pulse:SetPoint("BOTTOMRIGHT", -140, 0)
+local haze = Flair("haze", Tex(banner, "BORDER", 1, "haze", "ADD"))
+haze:SetSize(700, 150)
+local underglow = Flair("underglow", Tex(banner, "BORDER", 1, "glow", "ADD"))
+local glint = Flair("glint", Tex(banner, "OVERLAY", 6, "glow", "ADD"))
+glint:SetSize(14, 100)
+local ripples = {}
+for i = 1, 3 do ripples[i] = Flair("ripple", Tex(banner, "BORDER", 2, "ripple", "ADD")) end
+local flash = Flair("lightning", Tex(banner, "BORDER", 2, "glow", "ADD"))
+flash:SetPoint("TOPLEFT", -60, 10); flash:SetPoint("BOTTOMRIGHT", 60, -10)
+local bolt = Flair("lightning", Tex(banner, "ARTWORK", 7, "bolt", "ADD"))
+bolt:SetSize(60, 230); bolt:SetPoint("TOP", banner, "TOPLEFT", W * 0.76, 4)
+local shroudVeil = Flair("shroud", Tex(banner, "BACKGROUND", 2, "veil"))
+shroudVeil:SetPoint("TOPLEFT", -120, 30); shroudVeil:SetPoint("BOTTOMRIGHT", 120, -30)
+local searchlight = Flair("shroud", Tex(banner, "BORDER", 1, "glow", "ADD"))
+searchlight:SetSize(300, 220)
+local beam = Flair("beam", Tex(banner, "BORDER", 0, "beam", "ADD"))
+beam:SetSize(360, 300); beam:SetPoint("TOP", banner, "TOP", 0, 14)
+local orbA = Flair("orbit", Tex(banner, "OVERLAY", 5, "mote", "ADD"))
+local orbB = Flair("orbit", Tex(banner, "OVERLAY", 5, "mote", "ADD"))
+
+local activeFlair = "none"
+local cR, cG, cB = 1, 0.8, 0.4      -- zone glow colour
+local aR, aG, aB = 0.85, 0.72, 0.45 -- zone accent colour
+
+local function ShowFlair(key)
+    for _, list in pairs(FLAIRS) do
+        for _, t in ipairs(list) do t:Hide() end
+    end
+    activeFlair = key or "none"
+    for _, t in ipairs(FLAIRS[activeFlair] or {}) do
+        t:SetVertexColor(cR, cG, cB, 0)
+        t:Show()
+    end
+    if activeFlair == "lightning" then
+        flash:SetVertexColor(0.88, 0.85, 1, 0)
+        bolt:SetVertexColor(0.97, 0.95, 1, 0)
+    elseif activeFlair == "glint" then
+        glint:SetVertexColor(0.85, 0.93, 1, 0)
+    elseif activeFlair == "ripple" then
+        for i = 1, 3 do ripples[i]:SetVertexColor(aR, aG, aB, 0) end
+    elseif activeFlair == "shroud" then
+        shroudVeil:SetVertexColor(0, 0, 0, 0)
+    end
+end
+
+ns.BEAT = { { 0, 0.05 }, { 0.15, 0.34 }, { 0.30, 0.08 }, { 0.45, 0.26 }, { 1, 0.05 } }
+ns.FLASH = { { 0, 0 }, { 0.88, 0 }, { 0.89, 0.85 }, { 0.90, 0.10 }, { 0.92, 0.65 }, { 0.95, 0 }, { 1, 0 } }
+
+local function UpdateFlair(t)
+    local k = activeFlair
+    if k == "rays" then
+        rays:SetRotation(t * PI2 / 80)
+        rays:SetVertexColor(cR, cG, cB, 0.42 * EaseOut((t - 0.3) / 2))
+    elseif k == "vortex" then
+        vortex:SetRotation(-t * PI2 / 4)
+        vortex:SetVertexColor(cR, cG, cB, 0.55 * EaseOut(t))
+    elseif k == "aurora" then
+        aurora:SetPoint("CENTER", banner, "TOP", W * 0.1 * math.sin(t * PI2 / 14), -64)
+        aurora:SetVertexColor(cR, cG, cB, (0.5 + 0.1 * math.sin(t * 1.3)) * EaseOut(t / 1.5))
+    elseif k == "pulse" then
+        pulse:SetVertexColor(cR, cG, cB, t < 1 and 0 or Keys(((t - 1) % 1.6) / 1.6, ns.BEAT))
+    elseif k == "haze" then
+        local u = (t % 3.6) / 3.6
+        haze:SetPoint("CENTER", banner, "CENTER", (-0.55 + 1.1 * u) * W, -10)
+        haze:SetVertexColor(cR, cG, cB, 0.5 * math.sin(math.pi * u))
+    elseif k == "underglow" then
+        local s = 0.5 + 0.5 * math.sin(t * PI2 / 1.9)
+        underglow:SetSize(620, 70 * (1 + 0.25 * s))
+        underglow:SetPoint("CENTER", banner, "BOTTOM", 0, 36)
+        underglow:SetVertexColor(cR, cG, cB, 0.45 + 0.35 * s)
+    elseif k == "glint" then
+        local u = (t - 1.5) / 1.1
+        if u >= 0 and u <= 1 then
+            glint:SetPoint("CENTER", banner, "TOP", -300 + 600 * u, TITLE_Y)
+            glint:SetVertexColor(0.85, 0.93, 1, (u < 0.3) and (u / 0.3) or ((1 - u) / 0.7))
+        else
+            glint:SetVertexColor(0.85, 0.93, 1, 0)
+        end
+    elseif k == "ripple" then
+        for i = 1, 3 do
+            local ph = ((t + (i - 1)) % 3) / 3
+            local s = 0.15 + 1.35 * ph
+            ripples[i]:SetSize(360 * s, 46 * s)
+            ripples[i]:SetPoint("CENTER", banner, "BOTTOM", 0, 45)
+            ripples[i]:SetVertexColor(aR, aG, aB, 0.7 * (1 - ph))
+        end
+    elseif k == "lightning" then
+        local a = (t < 1.5) and 0 or Keys(((t - 1.5) % 5) / 5, ns.FLASH)
+        flash:SetVertexColor(0.88, 0.85, 1, a * 0.8)
+        bolt:SetVertexColor(0.97, 0.95, 1, a)
+    elseif k == "shroud" then
+        shroudVeil:SetVertexColor(0, 0, 0, 0.6 * EaseOut(t))
+        searchlight:SetPoint("CENTER", banner, "TOP", 260 * math.sin(t * PI2 / 7), TITLE_Y - 20)
+        searchlight:SetVertexColor(cR, cG, cB, 0.16 * EaseOut((t - 0.5) / 1.5))
+    elseif k == "beam" then
+        beam:SetVertexColor(cR, cG, cB, (0.45 + 0.12 * math.sin(t * 1.7)) * EaseOut((t - 0.2) / 1.5))
+    elseif k == "orbit" then
+        local cx, cy = 0, EMBLEM_Y + 14
+        for i, o in ipairs({ orbA, orbB }) do
+            local th = (i == 1) and (t * PI2 / 6) or (-t * PI2 / 9 + 2)
+            local front = math.sin(th) < 0
+            o:SetSize(i == 1 and 14 or 10, i == 1 and 14 or 10)
+            o:SetPoint("CENTER", banner, "TOP", cx + 280 * math.cos(th), cy + 68 * math.sin(th))
+            o:SetVertexColor(cR, cG, cB, (front and 1 or 0.35) * EaseOut(t / 1.2))
+        end
+    end
+end
+
+-- === PARTICLES ==========================================================
+-- x/y are fractions of the banner (y = 0 at the bottom); speeds are px per second.
+ns.PRESETS = {
+    spark    = { tex = "spark",   n = 30, life = { 2, 4.2 },   w = { 8, 16 },    x = { .06, .94 }, y = { .05, .55 }, vx = { -12, 12 },   vy = { 30, 60 },     spin = 2, flicker = 9 },
+    felmote  = { tex = "mote",    n = 26, life = { 2.4, 4.5 }, w = { 6, 12 },    x = { .06, .94 }, y = { .05, .50 }, vx = { -6, 6 },     vy = { 30, 55 },     flicker = 6, sway = { 5, 4 } },
+    ember    = { tex = "mote",    n = 34, life = { 1.6, 3.2 }, w = { 4, 9 },     x = { .06, .94 }, y = { 0, .45 },   vx = { -18, 18 },   vy = { 45, 85 },     flicker = 14, wander = 40 },
+    snow     = { tex = "mote",    n = 34, life = { 4, 7 },     w = { 4, 8 },     x = { .06, .94 }, y = { .65, 1.1 }, vx = { -10, -2 },   vy = { -35, -20 },   sway = { 6, 2 } },
+    blizzard = { tex = "mote",    n = 50, life = { 1.4, 2.4 }, w = { 3, 6 },     x = { .10, 1.1 }, y = { .40, 1.1 }, vx = { -140, -90 }, vy = { -110, -60 } },
+    fog      = { tex = "glow",    n = 14, life = { 6, 10 },    w = { 140, 280 }, aspect = .45, x = { -.1, .8 }, y = { .15, .85 }, vx = { 12, 25 }, vy = { -2, 2 }, grow = { .8, 1.25 }, alpha = .55 },
+    sand     = { tex = "streak",  n = 30, life = { 1.4, 2.8 }, w = { 40, 90 },   h = { 6, 8 },     x = { -.1, .65 }, y = { .10, .90 }, vx = { 110, 200 }, alpha = .6 },
+    wind     = { tex = "streak",  n = 12, life = { 1.6, 2.6 }, w = { 100, 180 }, h = { 4, 5 },     x = { -.1, .60 }, y = { .10, .90 }, vx = { 150, 230 }, alpha = .4 },
+    rain     = { tex = "drop",    n = 46, life = { .55, .95 }, w = { 3, 3 },     h = { 18, 34 },   x = { 0, 1.05 },  y = { .8, 1.2 },  vx = { -60, -50 },  vy = { -260, -200 }, rot0 = -0.24 },
+    mote     = { tex = "mote",    n = 24, life = { 4, 7 },     w = { 4, 7 },     x = { .06, .94 }, y = { .15, .85 }, vx = { -8, 8 },     vy = { -3, 8 },      wander = 6, alpha = .8 },
+    firefly  = { tex = "mote",    n = 18, life = { 4, 7 },     w = { 6, 10 },    x = { .08, .92 }, y = { .20, .85 }, vx = { -8, 8 },     vy = { -8, 8 },      wander = 30, flicker = 5 },
+    wisp     = { tex = "glow",    n = 12, life = { 4, 7 },     w = { 16, 28 },   aspect = 3, x = { .08, .92 }, y = { .05, .50 }, vx = { -5, 5 }, vy = { 25, 40 }, grow = { .6, 1.3 }, alpha = .75 },
+    bat      = { tex = "bat",     n = 7,  life = { 4, 7 },     w = { 18, 28 },   aspect = .5, x = { -.15, .4 }, y = { .25, .85 }, vx = { 110, 160 }, vy = { -4, 4 }, flap = true, blend = "BLEND", alpha = .95 },
+    petal    = { tex = "petal",   n = 22, life = { 4, 7 },     w = { 8, 12 },    aspect = .6, x = { .06, .94 }, y = { .70, 1.1 }, vx = { -12, 4 }, vy = { -30, -24 }, sway = { 14, 2.2 }, spin = 3, blend = "BLEND" },
+    leaf     = { tex = "leaf",    n = 18, life = { 4.5, 7.5 }, w = { 12, 18 },   aspect = .55, x = { .06, .94 }, y = { .70, 1.1 }, vx = { -15, 3 }, vy = { -28, -22 }, sway = { 16, 2 }, spin = 3, blend = "BLEND" },
+    feather  = { tex = "feather", n = 10, life = { 5, 8 },     w = { 7, 9 },     aspect = 3, x = { .08, .92 }, y = { .75, 1.15 }, vx = { -3, 3 }, vy = { -25, -20 }, sway = { 25, 1.6 }, rock = true, blend = "BLEND" },
+    ash      = { tex = "WHITE",   n = 30, life = { 4, 7 },     w = { 2, 5 },     x = { .06, .94 }, y = { .60, 1.1 }, vx = { -6, 4 },     vy = { -25, -20 },   spin = 8, blend = "BLEND", alpha = .85 },
+    bubble   = { tex = "bubble",  n = 18, life = { 3, 5 },     w = { 6, 12 },    x = { .08, .92 }, y = { 0, .45 },   vy = { 32, 48 },    sway = { 6, 3 }, alpha = .85 },
+    shard    = { tex = "shard",   n = 20, life = { 2.5, 4.5 }, w = { 7, 12 },    x = { .08, .92 }, y = { .05, .50 }, vx = { -6, 6 },     vy = { 25, 45 },     spin = 4 },
+    steam    = { tex = "glow",    n = 14, life = { 4, 7 },     w = { 40, 80 },   x = { .08, .92 }, y = { 0, .40 },   vx = { -6, 6 },     vy = { 18, 30 },     grow = { .5, 2.2 }, alpha = .4 },
+    star     = { tex = "star",    n = 26, life = { 1.8, 3.5 }, w = { 10, 18 },   x = { .06, .94 }, y = { .10, .90 }, twinkle = true },
+    smoke    = { tex = "glow",    n = 12, life = { 4, 7 },     w = { 50, 100 },  x = { .08, .92 }, y = { 0, .45 },   vx = { -6, 6 },     vy = { 14, 26 },     grow = { .6, 1.8 }, blend = "BLEND", alpha = .55 },
+    gearbits = { tex = "emblem_gear", n = 16, life = { 2.5, 4.5 }, w = { 10, 18 }, x = { .08, .92 }, y = { 0, .45 }, vx = { -8, 8 }, vy = { 25, 45 }, spin = 3 },
+    glitter  = { tex = "star",    n = 26, life = { 2.5, 4.5 }, w = { 6, 11 },    x = { .06, .94 }, y = { .60, 1.05 }, vx = { -4, 4 },    vy = { -18, -10 },   twinkle = true },
+    drip     = { tex = "drop",    n = 18, life = { .9, 1.4 },  w = { 2, 2 },     h = { 8, 12 },    x = { .08, .92 }, y = { .75, 1.0 }, vy = { -150, -110 }, alpha = .8 },
+    spore    = { tex = "mote",    n = 22, life = { 4, 7 },     w = { 4, 7 },     x = { .06, .94 }, y = { .05, .60 }, vx = { -6, 6 },     vy = { 8, 18 },      wander = 12, flicker = 3, alpha = .8 },
+}
+
+local pool = {}
+for i = 1, 96 do
+    local t = Tex(banner, "ARTWORK", 0)
+    t:Hide()
+    pool[i] = { tex = t, alive = false }
+end
+local emitters = {}
+
+local function Rand(r) if not r then return 0 end return r[1] + math.random() * (r[2] - r[1]) end
+
+local function Spawn(em)
+    local P = em.preset
+    for _, p in ipairs(pool) do
+        if not p.alive then
+            p.alive, p.em, p.age = true, em, 0
+            p.life = Rand(P.life)
+            p.w = Rand(P.w)
+            p.h = P.h and Rand(P.h) or p.w * (P.aspect or 1)
+            p.x, p.y = Rand(P.x) * W, Rand(P.y) * H
+            p.vx, p.vy = Rand(P.vx), Rand(P.vy)
+            p.rot = math.random() * PI2
+            p.vr = P.spin and (math.random() - 0.5) * P.spin or 0
+            p.phase = math.random() * PI2
+            local t = p.tex
+            t:SetTexture(P.tex == "WHITE" and WHITE or (MEDIA .. P.tex))
+            t:SetBlendMode(P.blend or "ADD")
+            t:SetVertexColor(em.r, em.g, em.b, 0)
+            t:SetSize(p.w, p.h)
+            t:SetRotation(P.rot0 or (p.vr ~= 0 and p.rot or 0))
+            t:Show()
+            em.count = em.count + 1
+            return
+        end
+    end
+end
+
+local function ClearParticles()
+    for _, p in ipairs(pool) do
+        p.alive = false
+        p.tex:Hide()
+    end
+    emitters = {}
+end
+
+local function AddEmitter(fx, hex, nOverride)
+    local base = ns.PRESETS[fx]
+    if not base then return end
+    local P = base
+    if nOverride then
+        P = {}
+        for k, v in pairs(base) do P[k] = v end
+        P.n = nOverride
+    end
+    local r, g, b = HexRGB(hex)
+    table.insert(emitters, { preset = P, r = r, g = g, b = b, acc = 0, count = 0 })
+end
+
+local function UpdateParticles(dt)
+    for _, em in ipairs(emitters) do
+        local P = em.preset
+        em.acc = em.acc + dt * P.n / ((P.life[1] + P.life[2]) / 2)
+        while em.acc >= 1 do
+            em.acc = em.acc - 1
+            if em.count < P.n * 1.3 then Spawn(em) end
+        end
+    end
+    local hw, hh = W / 2 + 40, H / 2 + 10
+    for _, p in ipairs(pool) do
+        if p.alive then
+            local em = p.em
+            local P = em.preset
+            p.age = p.age + dt
+            if p.age >= p.life then
+                p.alive = false
+                p.tex:Hide()
+                em.count = em.count - 1
+            else
+                if P.wander then
+                    p.vx = (p.vx + (math.random() - 0.5) * P.wander * dt * 8) * (1 - dt * 0.4)
+                    p.vy = (p.vy + (math.random() - 0.5) * P.wander * dt * 8) * (1 - dt * 0.4)
+                end
+                p.x = p.x + p.vx * dt
+                p.y = p.y + p.vy * dt
+                local k = p.age / p.life
+                local a = math.sin(math.pi * k) * (P.alpha or 1)
+                if P.flicker then a = a * (0.55 + 0.45 * math.sin(p.age * P.flicker + p.phase)) end
+                local ox = P.sway and math.sin(p.age * P.sway[2] + p.phase) * P.sway[1] or 0
+                local ex, ey = (p.x + ox - W / 2) / hw, (p.y - H / 2) / hh
+                a = a * Clamp01((1 - (ex * ex + ey * ey)) / 0.55)     -- fade out toward the haze's edge
+                if P.grow or P.twinkle or P.flap then
+                    local sw, sh = p.w, p.h
+                    if P.grow then local g = Lerp(P.grow[1], P.grow[2], k); sw, sh = sw * g, sh * g end
+                    if P.twinkle then local g = 0.3 + 0.7 * math.sin(math.pi * k); sw, sh = sw * g, sh * g end
+                    if P.flap then sh = sh * (0.35 + 0.65 * math.abs(math.cos(p.age * 11 + p.phase))) end
+                    p.tex:SetSize(sw, sh)
+                end
+                if p.vr ~= 0 then
+                    p.rot = p.rot + p.vr * dt
+                    p.tex:SetRotation(p.rot)
+                elseif P.rock then
+                    p.tex:SetRotation(math.sin(p.age * P.sway[2] + p.phase) * 0.5)
+                end
+                p.tex:SetVertexColor(em.r, em.g, em.b, a)
+                p.tex:SetPoint("CENTER", banner, "BOTTOMLEFT", p.x + ox, p.y)
+            end
+        end
+    end
+end
+
+-- === TEXT ===============================================================
+local TITLE_FONT, TITLE_SIZE = "Fonts\\MORPHEUS.TTF", 40
+ns.TITLE_FONTS = { morpheus = "Fonts\\MORPHEUS.TTF", friz = "Fonts\\FRIZQT__.TTF", skurri = "Fonts\\SKURRI.TTF", arial = "Fonts\\ARIALN.TTF" }
+local BODY_FONT = "Fonts\\FRIZQT__.TTF"
+
+local letters = {}
+for i = 1, 48 do
+    local fs = banner:CreateFontString(nil, "OVERLAY")
+    fs:SetFont(TITLE_FONT, TITLE_SIZE, "")
+    fs:SetShadowOffset(2, -2)
+    fs:SetShadowColor(0, 0, 0, 0.95)
+    fs:Hide()
+    letters[i] = { fs = fs }
+end
+-- The finished title is drawn as ONE string, exactly as the game lays it out (kerning included).
+-- The per-letter strings above are only used for the entrance, then hand over to this one.
+local titleFS = banner:CreateFontString(nil, "OVERLAY")
+titleFS:SetFont(TITLE_FONT, TITLE_SIZE, "")
+titleFS:SetShadowOffset(2, -2)
+titleFS:SetShadowColor(0, 0, 0, 0.95)
+titleFS:SetJustifyH("LEFT")
+titleFS:SetAlpha(0)
+
+-- Measuring string: parented to UIParent and kept visible (but transparent, off-screen) so widths are always real.
+local measure = UIParent:CreateFontString(nil, "BACKGROUND")
+measure:SetFont(TITLE_FONT, TITLE_SIZE, "")
+measure:SetPoint("TOPLEFT", UIParent, "BOTTOMRIGHT", 200, -200)
+measure:SetAlpha(0)
+local function TextWidth(text)
+    if text == "" then return 0 end
+    -- a trailing space has no width on its own, so measure it against a following letter
+    local pad = (string.sub(text, -1) == " ")
+    measure:SetText(pad and (text .. "l") or text)
+    local w = measure.GetUnboundedStringWidth and measure:GetUnboundedStringWidth() or measure:GetStringWidth()
+    if pad then
+        measure:SetText("l")
+        w = w - (measure.GetUnboundedStringWidth and measure:GetUnboundedStringWidth() or measure:GetStringWidth())
+    end
+    return w or 0
+end
+
+local function ApplyTitleFont()
+    local key = (ZoneTitleBannerDB and ZoneTitleBannerDB.font) or "morpheus"
+    TITLE_FONT = ns.TITLE_FONTS[key] or ns.TITLE_FONTS.morpheus
+    for _, L in ipairs(letters) do L.fs:SetFont(TITLE_FONT, TITLE_SIZE, "") end
+    titleFS:SetFont(TITLE_FONT, TITLE_SIZE, "")
+    measure:SetFont(TITLE_FONT, TITLE_SIZE, "")
+end
+
+local shine = Tex(banner, "OVERLAY", 7, "glow", "ADD")
+shine:SetSize(46, 80)
+
+local function MakeLine(font, size, y)
+    local fs = banner:CreateFontString(nil, "OVERLAY")
+    fs:SetFont(font, size, "")
+    fs:SetShadowOffset(1, -1)
+    fs:SetShadowColor(0, 0, 0, 1)
+    fs:SetJustifyH("CENTER")
+    fs.baseY = y
+    return fs
+end
+local epithet = MakeLine(BODY_FONT, 14, -150)
+local line1   = MakeLine(BODY_FONT, 15, -175)
+local line2   = MakeLine(BODY_FONT, 15, -199)
+
+local function MakeRule(y)
+    local r = Tex(banner, "ARTWORK", 2, "rule")
+    r:SetHeight(8)
+    r:SetPoint("CENTER", banner, "TOP", 0, y)
+    local d = Tex(banner, "ARTWORK", 3, "diamond")
+    d:SetSize(10, 10)
+    d:SetPoint("CENTER", r, "CENTER", 0, 0)
+    return r, d
+end
+local rule1, dia1 = MakeRule(-66)
+local rule2, dia2 = MakeRule(-222)
+
+-- Letter entrances: return alpha, x offset, y offset, colour mix (+ toward white, - toward grey)
+ns.ENTRANCES = {
+    rise   = { dur = .75, fn = function(u) local e = EaseOut(u); return e, 0, -8 * (1 - e), 0 end },
+    drop   = { dur = .75, fn = function(u) local e = EaseOutBack(u, 1.6); return Clamp01(u * 1.6), 0, 14 * (1 - e), 0 end },
+    stamp  = { dur = .60, fn = function(u) local e = EaseOutBack(u, 2.6); return Clamp01(u * 2.5), 0, 30 * (1 - e), (1 - Clamp01(u * 1.5)) ^ 2 end },
+    smoke  = { dur = 1.2, fn = function(u) local e = EaseOut(u); return u ^ 1.4, -12 * (1 - e), 0, -(1 - e) end },
+    wind   = { dur = .75, fn = function(u) local e = EaseOut(u); return e, -22 * (1 - e), 0, 0 end },
+    wave   = { dur = .90, fn = function(u) return Clamp01(u * 2.5), 0, -12 * math.cos(u * math.pi * 2.5) * (1 - u) ^ 1.6, 0 end },
+    blur   = { dur = 1.0, fn = function(u) return u * u, 0, 0, -(1 - u) * 0.6 end },
+    sway   = { dur = .95, fn = function(u) local e = EaseOut(u); return Clamp01(u * 1.7), -6 * (1 - e) + math.sin(u * PI2) * 4 * (1 - u), 10 * (1 - e), 0 end },
+    unfold = { dur = .80, fn = function(u) local e = EaseOut(u); return e, 0, -10 * (1 - e) ^ 2, 0.5 * (1 - e) end },
+    frost  = { dur = 1.0, fn = function(u) return Clamp01(u * 1.6), 0, 0, (1 - u) ^ 0.7 end },
+    arcane = { dur = .75, fn = function(u) local e = EaseOut(u); return e, 0, 10 * (1 - e), Clamp01(1.4 * (1 - u)) end },
+    fire   = { dur = .75, fn = function(u) local e = EaseOut(u); return e, 0, -14 * (1 - e), 1 - u end },
+    -- out of stealth: a faint shimmer that flickers, then snaps into focus
+    stealth = { dur = 1.3, fn = function(u)
+        local a = (u < 0.7) and (0.12 + 0.12 * math.sin(u * 40)) or Lerp(0.24, 1, EaseOut((u - 0.7) / 0.3))
+        return a, (1 - u) * math.sin(u * 50) * 2.5, 0, -(1 - u) * 0.8 end },
+    -- descending light
+    holy   = { dur = 1.0, fn = function(u) local e = EaseOut(u); return Clamp01(u * 1.5), 0, 18 * (1 - e), (1 - u) ^ 0.6 end },
+    -- clockwork bounce
+    tinker = { dur = .80, fn = function(u) return Clamp01(u * 3), 0, 10 * math.abs(math.sin(u * math.pi * 3)) * (1 - u), 0 end },
+}
+
+local look = nil            -- the zone look currently shown
+local nLetters, titleW = 0, 0
+local tR, tG, tB = 1, 0.84, 0.36
+
+local function LayoutTitle(text)
+    for _, L in ipairs(letters) do L.fs:Hide() end
+    local chars = {}
+    for ch in string.gmatch(text, "[%z\1-\127\194-\244][\128-\191]*") do chars[#chars + 1] = ch end
+    nLetters = math.min(#chars, #letters)
+    titleW = TextWidth(text)
+    -- Each letter starts where the text before it ends, so spacing and kerning match the real string.
+    local prefix = ""
+    for i = 1, nLetters do
+        local L = letters[i]
+        L.fs:SetText(chars[i])
+        L.x = -titleW / 2 + TextWidth(prefix)
+        L.delay = 0.35 + (i - 1) * 0.05
+        L.fs:SetAlpha(0)
+        L.fs:Show()
+        prefix = prefix .. chars[i]
+    end
+    titleFS:SetText(text)
+    titleFS:ClearAllPoints()
+    titleFS:SetPoint("LEFT", banner, "TOP", -titleW / 2, TITLE_Y)
+    titleFS:SetAlpha(0)
+    if nLetters < #chars then nLetters = 0 end   -- very long names skip the letter animation
+end
+
+local shakeX, shakeY = 0, 0
+-- Solid, detailed emblems cover more area than the line-art ones, so they're drawn fainter.
+ns.EMBLEM_ALPHA = { tower = 0.55 }
+
+local function UpdateText(t)
+    veil:SetAlpha(EaseOut(t / 0.9))
+    local tin = EaseOut((t - 0.2) / 1.4)
+    tint:SetVertexColor(cR, cG, cB, tin * (0.24 + 0.05 * (1 + math.sin((t - 1.6) * PI2 / 4))))
+
+    -- Emblem fades and grows in, then turns slowly
+    local e = EaseOut((t - 0.15) / 1.6)
+    local es = 300 * (0.7 + 0.3 * e)
+    emblem:SetSize(es, es)
+    emblem:SetVertexColor(cR, cG, cB, 0.17 * e * ((look and ns.EMBLEM_ALPHA[look.emb]) or 1))
+    if look and look.spin and look.spin > 0 then emblem:SetRotation(t * PI2 / look.spin) end
+
+    -- Rules draw outward from the centre
+    local rw = 460 * EaseOut((t - 0.3) / 1.0)
+    rule1:SetWidth(math.max(1, rw)); rule2:SetWidth(math.max(1, rw))
+    local ra = rw > 2 and 1 or 0
+    rule1:SetVertexColor(aR, aG, aB, ra); rule2:SetVertexColor(aR, aG, aB, ra)
+    local da = Clamp01((t - 0.9) / 0.5)
+    dia1:SetVertexColor(aR, aG, aB, da); dia2:SetVertexColor(aR, aG, aB, da)
+
+    -- Letters (then hand over to the single, properly kerned title string)
+    local ent = ns.ENTRANCES[look and look.ent or "rise"] or ns.ENTRANCES.rise
+    local handover = 0.35 + math.max(0, nLetters - 1) * 0.05 + ent.dur
+    local done = Clamp01((t - handover) / 0.15)
+    titleFS:SetTextColor(tR, tG, tB)
+    titleFS:SetPoint("LEFT", banner, "TOP", -titleW / 2 + shakeX, TITLE_Y + shakeY)
+    titleFS:SetAlpha(nLetters == 0 and EaseOut((t - 0.35) / 0.8) or done)
+    local tr, tg, tb = 1, 1, 1
+    if look and look.ent == "fire" then tr, tg, tb = 1, 0.96, 0.77 end
+    for i = 1, nLetters do
+        local L = letters[i]
+        local u = Clamp01((t - L.delay) / ent.dur)
+        if u > 0 then
+            local a, dx, dy, mix = ent.fn(u)
+            local r, g, b = tR, tG, tB
+            if mix > 0 then
+                r, g, b = Lerp(r, tr, mix), Lerp(g, tg, mix), Lerp(b, tb, mix)
+            elseif mix < 0 then
+                r, g, b = Lerp(r, 0.35, -mix), Lerp(g, 0.35, -mix), Lerp(b, 0.35, -mix)
+            end
+            L.fs:SetTextColor(r, g, b)
+            L.fs:SetAlpha(a * (1 - done))
+            L.fs:SetPoint("LEFT", banner, "TOP", L.x + dx + shakeX, TITLE_Y + dy + shakeY)
+        else
+            L.fs:SetAlpha(0)
+        end
+    end
+
+    -- Glow behind the title: breathing, or flickering for fire zones
+    titleGlow:SetSize(titleW + 160, 110)
+    local g
+    if look and look.ent == "fire" then
+        g = 0.42 + 0.10 * math.sin(t * 13) + 0.07 * math.sin(t * 7.3)
+    else
+        g = 0.36 + 0.12 * math.sin((t - 1.6) * PI2 / 3.4)
+    end
+    if look and look.art and ns.ART and ns.ART[look.art] and ns.ART[look.art].capital then
+        g = g * 1.3 + 0.35 * math.exp(-((t - 1.0) / 0.6) ^ 2)
+    end
+    titleGlow:SetVertexColor(cR, cG, cB, g * EaseOut((t - 0.3) / 1.2))
+
+    -- One shine sweep across the title (capitals get a bigger one, twice)
+    local cap = look and look.art and ns.ART and ns.ART[look.art] and ns.ART[look.art].capital
+    local su = (t - 1.25) / 1.3
+    if cap and su >= 1 then su = (t - 3.4) / 1.5 end
+    shine:SetSize(cap and 80 or 46, cap and 130 or 80)
+    if su > 0 and su < 1 then
+        shine:SetPoint("CENTER", banner, "TOP", -titleW / 2 - 30 + (titleW + 60) * su, TITLE_Y)
+        shine:SetVertexColor(1, 1, 1, (cap and 0.85 or 0.5) * math.sin(math.pi * su))
+    else
+        shine:SetVertexColor(1, 1, 1, 0)
+    end
+
+    -- Text lines
+    for _, item in ipairs({ { epithet, 1.05 }, { line1, 1.25 }, { line2, 1.4 } }) do
+        local fs, d = item[1], item[2]
+        local la = EaseOut((t - d) / 0.8)
+        fs:SetAlpha(la)
+        fs:SetPoint("CENTER", banner, "TOP", 0, fs.baseY - 5 * (1 - la))
+    end
+end
+
+-- === ZONE STATUS, LORE & LIVE WEATHER ===================================
+local function GetZoneTheme(pvpType)
+    if pvpType == "sanctuary" then
+        return 0.45, 0.85, 1.0, "Interface\\Icons\\Spell_Holy_PowerWordShield", "Sanctuary"
+    elseif pvpType == "friendly" then
+        return 0.30, 0.88, 0.45, "Interface\\Icons\\INV_BannerPVP_02", "Allied Territory"
+    elseif pvpType == "hostile" then
+        return 0.95, 0.25, 0.28, "Interface\\Icons\\INV_BannerPVP_01", "Hostile Territory"
+    elseif pvpType == "contested" then
+        return 0.98, 0.68, 0.22, "Interface\\Icons\\Ability_DualWield", "Contested Frontier"
+    else
+        return 0.88, 0.78, 0.52, "Interface\\Icons\\INV_Misc_Map_01", "Uncharted Wilds"
+    end
+end
+
+-- === ZONE LORE: a unique epithet + atmosphere for every zone in WoW: Forever ===
+-- { epithet, weather, interior }  — interior=true keeps the weather line even indoors.
+-- Normalize names so "The Riverglades", "Riverglades", "Shen'Dralas" and curly-apostrophe
+-- variants all resolve to the same entry.
+local function NormalizeZone(name)
+    local s = string.lower(name or "")
+    s = s:gsub("\226\128\153", "")      -- curly apostrophe
+    s = s:gsub("^the%s+", "")
+    s = s:gsub("[%p]", "")
+    s = s:gsub("%s+", " ")
+    s = s:gsub("^%s+", ""):gsub("%s+$", "")
+    return s
+end
+
+local ZONE_LORE = {}
+for name, data in pairs(ns.ZONE_LORE_SRC) do
+    ZONE_LORE[NormalizeZone(name)] = data
+end
+ZONE_LORE[NormalizeZone("Zephyrus Isle")] = ZONE_LORE[NormalizeZone("Zephras Isle")]
+ZONE_LORE[NormalizeZone("Hyjal")]         = ZONE_LORE[NormalizeZone("Mount Hyjal")]
+
+-- Subzone first (cities, instances), then the parent zone.
+local function GetZoneLore(subZone, zoneName)
+    if subZone and subZone ~= "" then
+        local l = ZONE_LORE[NormalizeZone(subZone)]
+        if l then return l end
+    end
+    return ZONE_LORE[NormalizeZone(zoneName)]
+end
+
+-- === LIVE WEATHER: reads C_Weather (added in patch 12.1.5, available in WoW: Forever) ===
+-- Blizzard hasn't published the exact return shape, so this reads it defensively and
+-- falls back to the hand-written zone atmosphere when the API is missing or unclear.
+-- Use "/zonebanner weather" in-game to print exactly what the API returns.
+
+-- Reverse lookup for any Enum table whose name mentions weather (e.g. Enum.WeatherType).
+ns.WEATHER_ENUM_NAMES = {}
+if Enum then
+    for enumName, enumTable in pairs(Enum) do
+        if type(enumTable) == "table" and string.find(string.lower(enumName), "weather") then
+            for k, v in pairs(enumTable) do
+                if type(v) == "number" then ns.WEATHER_ENUM_NAMES[v] = k end
+            end
+        end
+    end
+end
+-- Classic engine weather types, used only when no Enum is exposed.
+ns.LEGACY_WEATHER = { [0] = "clear", [1] = "rain", [2] = "snow", [3] = "sandstorm" }
+
+local function ReadLiveWeather()
+    if not (C_Weather and C_Weather.GetCurrentWeather) then return nil end
+    local ok, a, b = pcall(C_Weather.GetCurrentWeather)
+    if not ok or a == nil then return nil end
+    local wType, intensity
+    if type(a) == "table" then
+        wType = a.weatherType or a.type or a.weather or a.name or a.weatherID or a.id
+        intensity = a.intensity or a.weatherIntensity or a.density or a.strength
+    else
+        wType, intensity = a, b
+    end
+    return wType, intensity
+end
+
+local function ClassifyWeather(wType)
+    local name
+    if type(wType) == "number" then
+        name = ns.WEATHER_ENUM_NAMES[wType] or ns.LEGACY_WEATHER[wType]
+    elseif type(wType) == "string" then
+        name = wType
+    end
+    if not name then return nil end
+    name = string.lower(name)
+    if string.find(name, "sand") or string.find(name, "dust") then return "sand"
+    elseif string.find(name, "snow") or string.find(name, "blizzard") then return "snow"
+    elseif string.find(name, "storm") or string.find(name, "thunder") or string.find(name, "lightning") then return "storm"
+    elseif string.find(name, "rain") or string.find(name, "drizzle") then return "rain"
+    elseif string.find(name, "fog") or string.find(name, "mist") or string.find(name, "haze") then return "fog"
+    elseif string.find(name, "clear") or string.find(name, "none") or string.find(name, "fine") or string.find(name, "sun") then return "clear"
+    end
+    return nil
+end
+
+-- { light, normal, heavy, noun-for-indoors }
+ns.LIVE_LABELS = {
+    rain  = { "Light Rain",      "Steady Rain",  "Downpour",          "Rain" },
+    snow  = { "Light Snowfall",  "Snowfall",     "Blizzard",          "Snow" },
+    sand  = { "Drifting Dust",   "Sandstorm",    "Raging Sandstorm",  "Sandstorm" },
+    storm = { "Distant Thunder", "Thunderstorm", "Raging Tempest",    "Storm" },
+    fog   = { "Thin Mist",       "Fog",          "Thick Fog",         "Fog" },
+}
+
+-- Returns kind ("clear"/"rain"/...) and a themed label, or nil if the live API can't be read.
+local function GetLiveWeather()
+    local wType, intensity = ReadLiveWeather()
+    local kind = ClassifyWeather(wType)
+    if not kind then return nil end
+    if kind == "clear" then return "clear" end
+    local i = tonumber(intensity) or 0.5
+    if i > 1 then i = i / 100 end
+    local labels = ns.LIVE_LABELS[kind]
+    local label = (i < 0.3 and labels[1]) or (i < 0.7 and labels[2]) or labels[3]
+    return kind, label, labels[4], math.max(0, math.min(1, i))
+end
+
+ns.PRECIP_WORDS = { "rain", "drizzle", "snow", "sandstorm", "storm", "blizzard" }
+local function MentionsPrecip(text)
+    local t = string.lower(text or "")
+    for _, w in ipairs(ns.PRECIP_WORDS) do
+        if string.find(t, w) then return true end
+    end
+    return false
+end
+
+local function GetAtmosphericStatus(zoneName, hour, lore)
+    local lowerZ = string.lower(zoneName or "")
+    local timePhase
+    if hour >= 5 and hour < 8 then
+        timePhase = "First Light"
+    elseif hour >= 8 and hour < 12 then
+        timePhase = "Morning Watch"
+    elseif hour >= 12 and hour < 17 then
+        timePhase = "Afternoon"
+    elseif hour >= 17 and hour < 20 then
+        timePhase = "Dusk"
+    else
+        timePhase = "Dead of Night"
+    end
+
+    local weather = "Clear Skies"
+    local indoors = IsIndoors and IsIndoors()
+    local interior = lore and lore[3]
+    local liveKind, liveLabel, liveNoun = GetLiveWeather()
+
+    if liveKind and liveKind ~= "clear" and not interior then
+        -- Real weather from the game client
+        weather = indoors and ("Sheltered from the " .. liveNoun) or liveLabel
+    elseif liveKind == "clear" and not interior and not indoors then
+        -- Live says clear: keep the zone's flavor unless it promises rain or snow
+        weather = (lore and lore[2] and not MentionsPrecip(lore[2])) and lore[2] or "Clear Skies"
+    elseif lore and lore[2] and (interior or not indoors) then
+        weather = lore[2]
+    elseif indoors then
+        weather = "Sheltered Indoors"
+    elseif string.find(lowerZ, "duskwood") or string.find(lowerZ, "tirisfal") or string.find(lowerZ, "plaguelands") then
+        weather = "Heavy Mist & Gloom"
+    elseif string.find(lowerZ, "stranglethorn") or string.find(lowerZ, "feralas") or string.find(lowerZ, "riverglade") or string.find(lowerZ, "swamp") then
+        weather = "Humid Canopy & Drizzle"
+    elseif string.find(lowerZ, "tanaris") or string.find(lowerZ, "silithus") or string.find(lowerZ, "badlands") then
+        weather = "Dry Desert Winds"
+    elseif string.find(lowerZ, "winterspring") or string.find(lowerZ, "dun morogh") or string.find(lowerZ, "alterac") then
+        weather = "Biting Frost & Snow"
+    elseif string.find(lowerZ, "searing") or string.find(lowerZ, "burning") or string.find(lowerZ, "blasted") then
+        weather = "Ash & Scorching Heat"
+    elseif string.find(lowerZ, "hyjal") or string.find(lowerZ, "felwood") or string.find(lowerZ, "ashenvale") then
+        weather = "Whispering Starlight"
+    elseif hour >= 21 or hour < 5 then
+        weather = "Starlit Night Air"
+    end
+
+    return timePhase, weather
+end
+
+local function Hex(r, g, b)
+    return string.format("%02x%02x%02x", math.floor(r * 255), math.floor(g * 255), math.floor(b * 255))
+end
+
+
+-- === CUSTOM MUSIC: play your own .mp3/.ogg for a zone + weather ===
+-- Put your files in:  Interface\AddOns\ZoneTitleBanner\music\
+-- (Fully restart WoW after adding a new file; /reload won't find it.)
+local MUSIC_DIR = "Interface\\AddOns\\" .. ADDON .. "\\music\\"
+
+-- weather: "sand", "rain", "snow", "storm", "fog", "clear" or "any"
+-- duration: seconds to play (0 = play until you leave the zone)
+local MUSIC_TRIGGERS = {
+    { zone = "Tanaris", weather = "sand", file = "dune.mp3", duration = 120 },
+}
+
+local music = { playing = nil, handle = nil, stopTimer = nil, armed = {} }
+
+local function MusicSettings()
+    ZoneTitleBannerDB = ZoneTitleBannerDB or {}
+    ZoneTitleBannerDB.music = ZoneTitleBannerDB.music or {}
+    return ZoneTitleBannerDB.music
+end
+
+local function StopCustomMusic()
+    if not music.playing then return end
+    if music.stopTimer then music.stopTimer:Cancel(); music.stopTimer = nil end
+    if music.handle then
+        StopSound(music.handle, 2500)        -- 2.5s fade out
+        music.handle = nil
+    else
+        StopMusic()                           -- zone music resumes on its own
+    end
+    music.playing = nil
+end
+
+local function StartCustomMusic(trig)
+    StopCustomMusic()
+    local path = MUSIC_DIR .. trig.file
+    local dur = MusicSettings().duration or trig.duration or 0
+    if GetCVar and GetCVar("Sound_EnableMusic") == "0" then
+        -- Music channel is off in your settings: play it as a sound instead
+        local _, handle = PlaySoundFile(path, "Master")
+        music.handle = handle
+    else
+        PlayMusic(path)                       -- replaces the zone music, uses your Music volume
+    end
+    music.playing = trig
+    if dur > 0 then
+        music.stopTimer = C_Timer.NewTimer(dur, function()
+            music.stopTimer = nil
+            StopCustomMusic()
+        end)
+    end
+    print("|cffffd100ZoneTitleBanner:|r Playing |cffffffff" .. trig.file .. "|r" .. (dur > 0 and (" for " .. dur .. "s") or "") .. ". (/zonebanner music stop)")
+end
+
+local function MusicCheck()
+    if MusicSettings().disabled then StopCustomMusic(); return end
+    local zone = NormalizeZone(GetRealZoneText() or "")
+    local kind = GetLiveWeather()
+    for i, trig in ipairs(MUSIC_TRIGGERS) do
+        local here = (zone == NormalizeZone(trig.zone))
+        local weatherOK = (trig.weather == "any") or (kind == trig.weather)
+        if here and weatherOK then
+            -- Fire once per storm; re-arms when the storm ends or you leave
+            if music.armed[i] ~= false and not music.playing then
+                music.armed[i] = false
+                StartCustomMusic(trig)
+            end
+        else
+            music.armed[i] = true
+            if music.playing == trig and not here then StopCustomMusic() end
+        end
+    end
+end
+
+-- Weather can change without an event on some clients, so also check every 5 seconds.
+C_Timer.NewTicker(5, MusicCheck)
+
+
+-- === ZONE LOOKS: one unique combination per zone ========================
+-- { name, status (A/H/C), title, glow, accent, particle colour, particles, entrance, emblem, effect }
+ns.SPIN = { arcane = 60, snowflake = 140, spiral = 30, sun = 160, flame = 90, crescents = 120, stones = 200, hex = 180, gear = 24, compass = 240, web = 200, coin = 40 }
+ns.STATUS = { A = { "Alliance Territory", "#7ab8ff" }, H = { "Horde Territory", "#ff7a6a" }, C = { "Contested Frontier", "#fbae38" } }
+
+local LOOKS, ORDER = {}, {}
+for _, r in ipairs(ns.LOOKS_SRC) do
+    local lk = { name = r[1], s = r[2], t = r[3], c = r[4], a = r[5], p = r[6], fx = r[7], ent = r[8], emb = r[9], fl = r[10] }
+    lk.spin = ns.SPIN[lk.emb] or 0
+    LOOKS[NormalizeZone(lk.name)] = lk
+    ORDER[#ORDER + 1] = lk.name
+end
+local DEFAULT_LOOK = { name = "", s = "C", t = "#ffe6a8", c = "#ffc35a", a = "#d9b870", p = "#ffe8b0", fx = "mote", ent = "rise", emb = "shield", fl = "none", spin = 0 }
+
+-- Dungeons, raids and battlegrounds borrow the look of the zone they sit in.
+-- Each gets its own copy, so zone paintings don't leak into dungeons (those get their own art later).
+for k, v in pairs(ns.ALIASES) do
+    local src = LOOKS[NormalizeZone(v)]
+    if src then
+        local c = {}
+        for kk, vv in pairs(src) do c[kk] = vv end
+        LOOKS[NormalizeZone(k)] = c
+    end
+end
+
+-- === SUBZONES, DUNGEONS, RAIDS & BATTLEGROUNDS: their own looks ==========
+-- { name, kind, status, title, glow, accent, particle colour, particles, entrance, emblem, effect, epithet, weather, indoors }
+local EXTRA_ORDER = {}
+for _, r in ipairs(ns.EXTRA_SRC) do
+    local lk = { name = r[1], s = r[3], t = r[4], c = r[5], a = r[6], p = r[7], fx = r[8], ent = r[9], emb = r[10], fl = r[11] }
+    lk.spin = ns.SPIN[lk.emb] or 0
+    local key = NormalizeZone(lk.name)
+    if not (LOOKS[key] and LOOKS[key].fromExtra) then EXTRA_ORDER[#EXTRA_ORDER + 1] = lk.name end
+    lk.fromExtra = true
+    LOOKS[key] = lk
+    if r[12] ~= "" then ZONE_LORE[key] = { r[12], r[13], r[14] == 1 } end
+end
+
+local function GetLook(subZone, zoneName)
+    if subZone and subZone ~= "" then
+        local l = LOOKS[NormalizeZone(subZone)]
+        if l then return l end
+    end
+    return LOOKS[NormalizeZone(zoneName)] or DEFAULT_LOOK
+end
+
+-- For /zonebanner preview: exact name first, then the first zone whose name contains the text.
+local function FindLook(query)
+    local q = NormalizeZone(query)
+    if q == "" then return nil end
+    if LOOKS[q] and LOOKS[q].name ~= "" then return LOOKS[q] end
+    for _, list in ipairs({ ORDER, EXTRA_ORDER }) do
+        for _, name in ipairs(list) do
+            if string.find(NormalizeZone(name), q, 1, true) then return LOOKS[NormalizeZone(name)] end
+        end
+    end
+end
+
+-- === LIVE WEATHER ON TOP OF THE ZONE'S OWN PARTICLES =====================
+ns.WEATHER_FX = {
+    rain  = { "rain", "#cde8ff", 30 },
+    storm = { "rain", "#d8e4ff", 46 },
+    snow  = { "snow", "#ffffff", 26 },
+    sand  = { "sand", "#f0d090", 24 },
+    fog   = { "fog",  "#c8d0d8", 10 },
+}
+ns.SAME_AS = { rain = { rain = true }, storm = { rain = true }, snow = { snow = true, blizzard = true }, sand = { sand = true }, fog = { fog = true } }
+
+local ApplyWeatherOverlay   -- defined below, once the mood helpers exist
+-- === DAY / NIGHT & WEATHER MOOD =========================================
+-- The banner's colours shift with the in-game time of day and with the live weather,
+-- and the weather drives extra effects: heavier weather = more, faster particles.
+ns.PRESETS.nightstar = { tex = "star", n = 12, life = { 2.5, 4.5 }, w = { 5, 9 }, x = { .05, .95 }, y = { .62, .95 }, twinkle = true, alpha = .75 }
+
+local mood = { phase = "day", outdoor = false, kind = nil, i = 0 }
+local shakeAmp, nextFlash, flashStart = 0, nil, nil
+
+local horizon = Tex(banner, "BORDER", 0, "glow", "ADD")
+horizon:SetSize(720, 90); horizon:SetPoint("CENTER", banner, "BOTTOM", 0, 62)
+local moonHalo = Tex(banner, "BORDER", 0, "glow", "ADD")
+moonHalo:SetSize(130, 130); moonHalo:SetPoint("CENTER", banner, "TOP", 380, -52)
+local moonDisc = Tex(banner, "BORDER", 1, "emblem_moon", "ADD")
+moonDisc:SetSize(40, 40); moonDisc:SetPoint("CENTER", moonHalo, "CENTER", 0, 0)
+local nightShade = Tex(banner, "BACKGROUND", 2, "veil")
+nightShade:SetPoint("TOPLEFT", -80, 20); nightShade:SetPoint("BOTTOMRIGHT", 80, -20)
+local fogWash = Tex(banner, "BACKGROUND", 3, "glow", "BLEND")
+fogWash:SetPoint("TOPLEFT", -40, 10); fogWash:SetPoint("BOTTOMRIGHT", 40, -10)
+local wFlash = Tex(banner, "BORDER", 2, "glow", "ADD")
+wFlash:SetPoint("TOPLEFT", -60, 10); wFlash:SetPoint("BOTTOMRIGHT", 60, -10)
+local wBolt = Tex(banner, "ARTWORK", 7, "bolt", "ADD")
+wBolt:SetSize(60, 230)
+local wHaze = Tex(banner, "BORDER", 1, "haze", "ADD")
+wHaze:SetSize(800, 170)
+local MOOD_TEX = { horizon, moonHalo, moonDisc, nightShade, fogWash, wFlash, wBolt, wHaze }
+for _, t in ipairs(MOOD_TEX) do t:Hide() end
+
+local function PhaseFor(hour)
+    hour = hour or 12
+    if hour >= 5 and hour < 8 then return "dawn"
+    elseif hour >= 8 and hour < 17 then return "day"
+    elseif hour >= 17 and hour < 20 then return "dusk" end
+    return "night"
+end
+
+-- colour grades: { toward-colour for glow, for title, for accent, strength }
+ns.TIME_GRADE = {
+    dawn  = { c = { 1.00, 0.70, 0.75 }, t = { 1.00, 0.92, 0.90 }, a = { 1.00, 0.86, 0.82 }, k = 0.25 },
+    dusk  = { c = { 1.00, 0.50, 0.30 }, t = { 1.00, 0.85, 0.70 }, a = { 1.00, 0.78, 0.60 }, k = 0.30 },
+    night = { c = { 0.45, 0.55, 1.00 }, t = { 0.85, 0.90, 1.00 }, a = { 0.70, 0.78, 0.95 }, k = 0.35 },
+}
+ns.WEATHER_GRADE = {
+    rain  = { c = { 0.55, 0.70, 0.90 }, t = { 0.85, 0.90, 0.95 }, a = { 0.70, 0.80, 0.90 }, k = 0.30 },
+    storm = { c = { 0.50, 0.55, 0.95 }, t = { 0.85, 0.88, 1.00 }, a = { 0.70, 0.74, 0.95 }, k = 0.40 },
+    snow  = { c = { 0.80, 0.90, 1.00 }, t = { 0.92, 0.96, 1.00 }, a = { 0.85, 0.92, 1.00 }, k = 0.35 },
+    sand  = { c = { 1.00, 0.75, 0.40 }, t = { 0.95, 0.82, 0.60 }, a = { 0.95, 0.80, 0.55 }, k = 0.35 },
+    fog   = { c = { 0.70, 0.72, 0.75 }, t = { 0.82, 0.84, 0.86 }, a = { 0.78, 0.80, 0.82 }, k = 0.35 },
+}
+-- zones whose particles suit fireflies after dark
+ns.NIGHT_FIREFLY = { leaf = true, petal = true, mote = true, wisp = true, spore = true }
+
+local function Grade(g, k)
+    cR, cG, cB = Lerp(cR, g.c[1], k), Lerp(cG, g.c[2], k), Lerp(cB, g.c[3], k)
+    tR, tG, tB = Lerp(tR, g.t[1], k), Lerp(tG, g.t[2], k), Lerp(tB, g.t[3], k)
+    aR, aG, aB = Lerp(aR, g.a[1], k), Lerp(aG, g.a[2], k), Lerp(aB, g.a[3], k)
+end
+
+local function ScaledPreset(fx, nBase, i)
+    local base = ns.PRESETS[fx]
+    local P = {}
+    for k, v in pairs(base) do P[k] = v end
+    local sp = 0.75 + 0.6 * i
+    P.n = math.max(4, math.floor(nBase * (0.45 + 1.1 * i) + 0.5))
+    if base.vx then P.vx = { base.vx[1] * sp, base.vx[2] * sp } end
+    if base.vy then P.vy = { base.vy[1] * sp, base.vy[2] * sp } end
+    if fx == "snow" and i > 0.5 then
+        local gust = 80 * (i - 0.5)
+        P.vx = { (P.vx and P.vx[1] or 0) - gust, (P.vx and P.vx[2] or 0) - gust }
+    end
+    return P
+end
+
+local function AddPresetEmitter(P, hex, tag)
+    local r, g, b = HexRGB(hex)
+    table.insert(emitters, { preset = P, r = r, g = g, b = b, acc = 0, count = 0, overlay = tag == "weather", mood = tag == "mood" })
+end
+
+local function ApplyMood(m)
+    mood = m
+    for _, t in ipairs(MOOD_TEX) do t:Hide() end
+    shakeAmp, nextFlash, flashStart = 0, nil, nil
+    local dayNight = m.outdoor and not (ZoneTitleBannerDB and ZoneTitleBannerDB.noDayNight)
+    local precip = m.kind and m.kind ~= "clear"
+
+    if dayNight and ns.TIME_GRADE[m.phase] then Grade(ns.TIME_GRADE[m.phase], ns.TIME_GRADE[m.phase].k) end
+    if precip and ns.WEATHER_GRADE[m.kind] then Grade(ns.WEATHER_GRADE[m.kind], ns.WEATHER_GRADE[m.kind].k * (0.5 + 0.5 * m.i)) end
+
+    if dayNight then
+        if m.phase == "dawn" or m.phase == "dusk" then
+            local hr, hg, hb = 1, 0.62, 0.58                     -- dawn rose
+            if m.phase == "dusk" then hr, hg, hb = 1, 0.50, 0.22 end   -- dusk amber
+            horizon:SetVertexColor(Lerp(hr, cR, 0.5), Lerp(hg, cG, 0.5), Lerp(hb, cB, 0.5), 0)
+            horizon:Show()
+        elseif m.phase == "night" then
+            nightShade:SetVertexColor(0, 0, 0, 0); nightShade:Show()
+            if not precip then
+                moonHalo:SetVertexColor(0.75, 0.82, 1, 0); moonHalo:Show()
+                moonDisc:SetVertexColor(0.88, 0.92, 1, 0); moonDisc:Show()
+                if look and look.fx ~= "star" then AddPresetEmitter(ns.PRESETS.nightstar, "#dce6ff", "mood") end
+                if look and ns.NIGHT_FIREFLY[look.fx] then
+                    local P = {}
+                    for k, v in pairs(ns.PRESETS.firefly) do P[k] = v end
+                    P.n = 10
+                    AddPresetEmitter(P, "#e8ff90", "mood")
+                end
+            end
+        end
+    end
+
+    if precip then
+        if m.kind == "fog" then
+            fogWash:SetVertexColor(0.72, 0.75, 0.80, 0); fogWash:Show()
+            wHaze:SetVertexColor(0.85, 0.88, 0.92, 0); wHaze:Show()
+        elseif m.kind == "sand" then
+            if m.i >= 0.5 then wHaze:SetVertexColor(1, 0.82, 0.55, 0); wHaze:Show() end
+            if m.i > 0.55 then shakeAmp = (m.i - 0.55) * 5 end      -- heavy sandstorm: the title trembles
+        end
+        if m.kind == "storm" or (m.kind == "rain" and m.i > 0.85) then
+            wFlash:SetVertexColor(0.88, 0.88, 1, 0); wFlash:Show()
+            wBolt:SetVertexColor(0.97, 0.95, 1, 0); wBolt:Show()
+            nextFlash = 1.2 + math.random() * 2
+        end
+    end
+end
+
+ns.STRIKE = { { 0, 0 }, { 0.02, 0.9 }, { 0.08, 0.15 }, { 0.14, 0.7 }, { 0.35, 0 } }
+
+local function UpdateMood(t)
+    local fade = EaseOut(t / 1.5)
+    if horizon:IsShown() then
+        local r, g, b = horizon:GetVertexColor()
+        horizon:SetVertexColor(r, g, b, 0.18 * fade * (0.85 + 0.15 * math.sin(t * 0.9)))
+    end
+    if nightShade:IsShown() then nightShade:SetVertexColor(0, 0, 0, 0.28 * EaseOut(t)) end
+    if moonDisc:IsShown() then
+        local m = EaseOut((t - 0.4) / 1.5)
+        moonHalo:SetVertexColor(0.75, 0.82, 1, 0.18 * m)
+        moonDisc:SetVertexColor(0.88, 0.92, 1, 0.45 * m)
+    end
+    if fogWash:IsShown() then fogWash:SetVertexColor(0.72, 0.75, 0.80, 0.22 * EaseOut(t)) end
+    if wHaze:IsShown() then
+        local u = (t % 3.2) / 3.2
+        local r, g, b = wHaze:GetVertexColor()
+        wHaze:SetPoint("CENTER", banner, "CENTER", (-0.55 + 1.1 * u) * W, -6)
+        wHaze:SetVertexColor(r, g, b, 0.35 * (0.6 + 0.6 * mood.i) * math.sin(math.pi * u))
+    end
+
+    -- Lightning: random strikes during storms
+    if nextFlash and t >= nextFlash then
+        flashStart = t
+        nextFlash = t + 2.5 + math.random() * 4.5
+        wBolt:ClearAllPoints()
+        wBolt:SetPoint("TOP", banner, "TOPLEFT", W * (0.15 + math.random() * 0.7), 4)
+    end
+    mood.flash = 0
+    if flashStart then
+        local a = Keys(t - flashStart, ns.STRIKE)
+        mood.flash = a
+        wFlash:SetVertexColor(0.88, 0.88, 1, a * 0.75)
+        wBolt:SetVertexColor(0.97, 0.95, 1, a)
+    end
+
+    -- Heavy sandstorm: tremble
+    if shakeAmp > 0 then
+        shakeX = (math.random() - 0.5) * 2 * shakeAmp
+        shakeY = (math.random() - 0.5) * 1.2 * shakeAmp
+    else
+        shakeX, shakeY = 0, 0
+    end
+end
+
+
+ApplyWeatherOverlay = function(kind, intensity)
+    for i = #emitters, 1, -1 do
+        if emitters[i].overlay then table.remove(emitters, i) end
+    end
+    local i = intensity or 0.5
+    local w = kind and ns.WEATHER_FX[kind]
+    if not (w and look) then return end
+    if ns.SAME_AS[kind] and ns.SAME_AS[kind][look.fx] then
+        -- the zone already has this kind of particle: make it heavier instead of doubling it up
+        for _, em in ipairs(emitters) do
+            if not em.mood and not em.overlay and em.preset == ns.PRESETS[look.fx] then
+                em.preset = ScaledPreset(look.fx, ns.PRESETS[look.fx].n, i)
+            end
+        end
+        return
+    end
+    AddPresetEmitter(ScaledPreset(w[1], w[3], i), w[2], "weather")
+    if kind == "sand" and i > 0.6 then AddPresetEmitter(ScaledPreset("wind", 8, i), "#f8e0b0", "weather") end
+end
+
+-- === PAINTED ART EMBLEMS: layered, animated artwork ======================
+do   -- self-contained: its locals do not count toward the file's 200-local limit
+-- Depth layers for the painted art. Each is a frame that the camera scales and pans on its own,
+-- so the back (wings, glows) drifts least, the painting more, and the particles most: parallax.
+-- The text sits on its own frame above all of them and never moves.
+local lvl = banner:GetFrameLevel()
+local function Host(level)
+    local h = CreateFrame("Frame", nil, banner)
+    h:SetSize(W, H); h:SetPoint("TOP", banner, "TOP")
+    h:SetFrameLevel(lvl + level)
+    return h
+end
+local hostBack, artMid, hostFront, shadeHost, textHost = Host(1), Host(2), Host(3), Host(4), Host(6)
+ns.artHosts = { { hostBack, 0.45 }, { artMid, 1.0 }, { hostFront, 1.7 } }
+-- the title, lines, rules and the zone's own particles go above the art
+for _, r in ipairs(letters) do r.fs:SetParent(textHost) end
+for _, r in ipairs({ titleFS, shine, epithet, line1, line2, rule1, dia1, rule2, dia2, titleGlow }) do r:SetParent(textHost) end
+for _, p in ipairs(pool) do p.tex:SetParent(textHost) end
+-- weather that should play over the paintings (bolts, sand haze, fog, the storm flash)
+for _, t in ipairs({ wBolt, wHaze, fogWash, wFlash }) do t:SetParent(textHost) end
+-- Coordinates below are in the source painting's pixels (1024 x 1024).
+ns.ART = {
+    plague_skull = {
+        size = 320,                                   -- on-screen size of the whole painting
+        base = "art_skull_base", fire = "art_skull_fire",
+        fireCrop = { 150, 0, 880, 880 },              -- where the fire flipbook sits (eye flames + side flames)
+        fireFrames = 16, fireCols = 4, fireFPS = 14,
+        eyes = { { 392, 486 }, { 632, 486 } }, eyeSize = 300,
+        backY = 470, backSize = 900,
+        glow = { 0.35, 1.0, 0.30 },
+        baseAlpha = 0.48,                             -- kept fainter so the title stays readable
+        textShade = 0.62,                             -- dark wash behind the text, above the art
+    },
+}
+ns.ART.forge = {
+    kind = "forge", size = 320, cycle = 2.0, sparks = 20, bloom = 140, shock = 1.0, shake = 0,
+    base = "art_forge_base", hammer = "art_forge_hammer", rune = "art_forge_rune", bar = "art_forge_bar", coal = "art_forge_coal",
+    pivot = { 858, 402 }, impact = { 538, 449 },          -- grip pivot and where the head meets the bar
+    textShade = 0.72,
+}
+-- Dalaran: arcane tendrils stream inward across the rune ring and pour into the crystal
+ns.ART.dalaran_crystal = {
+    kind = "arcane", size = 340,
+    base = "art_arcane_base", flow = "art_arcane_flow", crystal = "art_arcane_crystal", runes = "art_arcane_runes",
+    centre = { 510, 504 }, ringR = 300, flowFrames = 32, flowCols = 8, flowRows = 4, flowLoop = 3.2,
+    shards = { { 422, 351 }, { 626, 370 }, { 715, 408 }, { 321, 427 }, { 696, 595 }, { 295, 594 }, { 416, 688 } },
+    glow = { 0.75, 0.5, 1.0 }, textShade = 0.72,
+}
+-- Karazhan: the haunted tower, moon behind it, ghost mist, fel-touched windows and a circling raven
+ns.ART.karazhan = {
+    kind = "kara", size = 360,
+    base = "art_kara_base", moon = "art_kara_moon", windows = "art_kara_windows", mist = "art_kara_mist", raven = "art_kara_raven",
+    moonC = { 511, 324 }, moonR = 108,
+    wins = { { 491, 313 }, { 511, 312 }, { 511, 378 }, { 495, 379 }, { 527, 380 }, { 510, 542 }, { 529, 632 }, { 529, 680 }, { 528, 737 }, { 546, 736 } },
+    mistFrames = 32, mistCols = 8, mistRows = 4, mistLoop = 9.0,
+    ravenFrames = 8, ravenCols = 4, ravenRows = 2, ravenSize = 96, ravenLap = 13, ravenRX = 330, ravenRY = 34,
+    fel = { 0.35, 1.0, 0.25 }, textShade = 0.7,
+}
+-- Caverns of Time: the Bronze Dragonflight's hourglass, sand falling, the clock ring turning, gems pulsing
+ns.ART.hourglass = {
+    kind = "hourglass", size = 350,
+    base = "art_hg_base", sand = "art_hg_sand", runes = "art_hg_runes", stream = "art_hg_stream",
+    streamBox = { 470, 430, 556, 702 }, streamFrames = 32, streamCols = 8, streamRows = 4, streamLoop = 1.1,
+    neck = { 513, 505 }, pileY = 672, ringC = { 513, 512 }, ringR = 340,
+    gems = { { 514, 174 }, { 514, 241 }, { 365, 514 }, { 664, 514 }, { 513, 817 }, { 515, 877 } },
+    textShade = 0.72,
+}
+-- Tanaris: Gadgetzan against the setting sun, windmill turning, flag snapping, smoke, lamplight and blowing sand
+ns.ART.gadgetzan = {
+    kind = "gadgetzan", size = 380,
+    base = "art_gz_base", sails = "art_gz_sails", flag = "art_gz_flag", smoke = "art_gz_smoke",
+    windows = "art_gz_windows", rays = "art_gz_rays", sand = "art_gz_sand",
+    hub = { 613, 368 }, sailsSize = 224, spinTime = 9, sunC = { 520, 445 },
+    flagBox = { 394, 124, 501, 198 }, smokeBox = { 690, 250, 870, 430 },
+    flagLoop = 1.1, smokeLoop = 3.6, raysLoop = 7, sandLoop = 2.6,
+    wins = { { 583, 559 }, { 419, 587 }, { 366, 651 }, { 714, 614 }, { 704, 526 }, { 612, 585 } },
+    textShade = 0.72,
+}
+-- ===== general scenes (reused across many zones, tinted per zone) =====
+ns.ART.forest = {
+    kind = "scene", size = 360, base = "art_forest_base", glow = { 1, 0.85, 0.5, 0.08 },
+    flips = { { "art_forest_shafts", depth = "back", box = { 272, 276, 824, 624 }, loop = 7, alpha = 0.5, rgb = { 1, 0.9, 0.62 } } },
+    parts = {
+        { "leaf", rate = 2.2, box = { 170, 170, 880, 430 }, floor = 860, size = 20, rgb = { 0.8, 0.78, 0.35 }, alpha = 0.95, wind = 14, fall = 34 },
+        { "firefly", rate = 1.6, box = { 180, 600, 860, 860 }, size = 24, rgb = { 1, 0.88, 0.45 }, night = true, dayRate = 0.4, dayAlpha = 0.45 },
+    },
+    textShade = 0.7,
+}
+ns.ART.forest_moon = {
+    nightArt = true,
+    kind = "scene", size = 360, base = "art_forest_moon_base", glow = { 0.55, 0.65, 1, 0.10 },
+    flips = { { "art_forest_shafts", depth = "back", box = { 272, 276, 824, 624 }, loop = 9, alpha = 0.55, rgb = { 0.7, 0.85, 1 } } },
+    parts = {
+        { "leaf", rate = 1.6, box = { 170, 170, 880, 430 }, floor = 860, size = 20, rgb = { 0.55, 0.75, 0.8 }, alpha = 0.8, wind = 10, fall = 26 },
+        { "wisp", rate = 1.3, box = { 180, 520, 860, 860 }, size = 40, rgb = { 0.55, 0.75, 1 }, alpha = 0.7, wander = 26, rise = 10 },
+    },
+    textShade = 0.7,
+}
+ns.ART.snow_peaks = {
+    kind = "scene", size = 360, base = "art_snow_base", glow = { 0.6, 0.7, 1, 0.08 },
+    flips = {
+        { "art_snow_drift", box = { 312, 92, 884, 404 }, loop = 3.2, alpha = 0.8 },
+        { "art_snow_mist", depth = "front", box = { 144, 396, 896, 724 }, loop = 16, alpha = 0.6 },
+        { "art_snow_aurora", depth = "back", box = { 92, 80, 932, 492 }, loop = 11, alpha = 1.0, night = true },
+    },
+    parts = { { "snow", rate = 5, prefill = 30, box = { 110, 90, 920, 900 }, size = 10, rgb = { 0.95, 0.97, 1 }, wind = 45, fall = 70 } },
+    textShade = 0.72,
+}
+ns.ART.plains = {
+    kind = "scene", size = 360, base = "art_plains_base", glow = { 1, 0.9, 0.6, 0.06 },
+    flips = {
+        { "art_plains_shadow", depth = "front", box = { 56, 500, 968, 956 }, loop = 26, alpha = 0.35, blend = true },
+        { "art_plains_wind", box = { 56, 504, 964, 956 }, loop = 5, alpha = 0.85 },
+    },
+    parts = {
+        { "bird", rate = 0.35, box = { 130, 120, 900, 420 }, size = 30, rgb = { 0.12, 0.12, 0.16 }, alpha = 0.9 },
+        { "mote", rate = 1.2, box = { 150, 560, 880, 860 }, size = 12, rgb = { 1, 0.95, 0.75 }, alpha = 0.5, wander = 30, rise = 8 },
+        { "firefly", rate = 1.2, box = { 150, 600, 880, 860 }, size = 22, rgb = { 1, 0.9, 0.5 }, night = true, dayRate = 0, dayAlpha = 0 },
+    },
+    textShade = 0.7,
+}
+ns.ART.swamp = {
+    nightArt = true,
+    kind = "scene", size = 370, base = "art_swamp_base", glow = { 0.4, 0.7, 0.6, 0.06 },
+    flips = {
+        { "art_swamp_ripples", box = { 296, 624, 768, 840 }, loop = 5, alpha = 0.9 },
+        { "art_swamp_fog", depth = "front", box = { 120, 292, 904, 724 }, loop = 18, alpha = 0.75 },
+    },
+    parts = {
+        { "wisp", rate = 0.9, box = { 230, 380, 800, 700 }, size = 34, rgb = { 0.45, 1, 0.75 }, alpha = 0.75, wander = 40, rise = 4, night = true, dayRate = 0.35, dayAlpha = 0.4 },
+        { "mote", rate = 1.0, box = { 200, 300, 820, 760 }, size = 10, rgb = { 0.7, 0.9, 0.8 }, alpha = 0.35, wander = 20, rise = 3 },
+    },
+    textShade = 0.68,
+}
+ns.ART.volcanic = {
+    kind = "scene", size = 420, base = "art_volcano_base", glow = { 1, 0.35, 0.1, 0.10 },
+    flips = { { "art_volcano_lava", box = { 176, 416, 844, 848 }, loop = 6, alpha = 0.9 } },
+    lights = {
+        { 505, 272, size = 170, rgb = { 1, 0.5, 0.15 }, alpha = 0.55, period = 2.6 },
+        { 520, 640, size = 260, rgb = { 1, 0.35, 0.08 }, alpha = 0.25, period = 4.2 },
+    },
+    parts = {
+        { "mote", rate = 7, box = { 260, 460, 780, 830 }, size = 12, rgb = { 1, 0.55, 0.15 }, alpha = 0.95, wander = 14, rise = 55 },
+        { "mote", rate = 1.5, box = { 470, 240, 540, 285 }, size = 10, rgb = { 1, 0.7, 0.3 }, alpha = 0.8, wander = 10, rise = 30 },
+    },
+    textShade = 0.72,
+}
+ns.ART.jungle = {
+    kind = "scene", size = 380, base = "art_jungle_base", glow = { 0.5, 1, 0.7, 0.06 },
+    flips = {
+        { "art_jungle_pool", box = { 216, 752, 844, 916 }, loop = 6, alpha = 0.8 },
+        { "art_jungle_fall", box = { 428, 292, 596, 772 }, loop = 1.6, alpha = 0.85 },
+        { "art_jungle_mist", depth = "front", box = { 220, 576, 812, 884 }, loop = 9, alpha = 0.85 },
+    },
+    parts = {
+        { "bird", rate = 0.3, box = { 190, 150, 840, 420 }, size = 26, rgb = { 0.08, 0.1, 0.08 }, alpha = 0.85 },
+        { "mote", rate = 3, box = { 380, 700, 650, 780 }, size = 11, rgb = { 0.85, 1, 1 }, alpha = 0.6, wander = 22, rise = 38 },
+        { "mote", rate = 1, box = { 200, 300, 820, 760 }, size = 10, rgb = { 1, 1, 0.75 }, alpha = 0.4, wander = 26, rise = 5 },
+        { "firefly", rate = 1.2, box = { 200, 450, 820, 820 }, size = 22, rgb = { 0.8, 1, 0.5 }, night = true, dayRate = 0, dayAlpha = 0 },
+    },
+    textShade = 0.7,
+}
+ns.ART.haunted = {
+    nightArt = true,
+    kind = "scene", size = 370, base = "art_haunted_base", glow = { 0.5, 0.65, 0.9, 0.07 },
+    flips = { { "art_haunted_fog", depth = "front", box = { 40, 464, 980, 952 }, loop = 16, alpha = 0.8 } },
+    lights = {
+        { 430, 327, size = 300, rgb = { 0.6, 0.8, 1 }, alpha = 0.35, period = 6 },
+        { 754, 435, size = 120, rgb = { 1, 0.6, 0.2 }, alpha = 0.8, flicker = true },
+    },
+    parts = {
+        { "bird", rate = 0.3, box = { 130, 150, 900, 420 }, size = 30, rgb = { 0.05, 0.06, 0.08 }, alpha = 0.9 },
+        { "wisp", rate = 0.7, box = { 200, 560, 850, 820 }, size = 34, rgb = { 0.6, 0.85, 1 }, alpha = 0.45, wander = 30, rise = 14, night = true, dayRate = 0.4, dayAlpha = 0.5 },
+    },
+    textShade = 0.68,
+}
+ns.ART.fel = {
+    nightArt = true,
+    kind = "scene", size = 370, base = "art_fel_base", glow = { 0.35, 1, 0.25, 0.08 },
+    flips = {
+        { "art_fel_haze", depth = "front", box = { 96, 152, 936, 696 }, loop = 14, alpha = 0.7 },
+        { "art_fel_veins", box = { 476, 536, 760, 856 }, loop = 3.5, alpha = 0.95 },
+    },
+    lights = {
+        { 520, 330, size = 380, rgb = { 0.4, 1, 0.25 }, alpha = 0.45, period = 3.2 },
+        { 545, 610, size = 160, rgb = { 0.5, 1, 0.3 }, alpha = 0.35, period = 2.1 },
+    },
+    parts = {
+        { "mote", rate = 4, box = { 300, 450, 760, 820 }, size = 12, rgb = { 0.5, 1, 0.3 }, alpha = 0.9, wander = 16, rise = 45 },
+        { "mote", rate = 1.2, box = { 150, 250, 880, 650 }, size = 9, rgb = { 0.45, 0.5, 0.42 }, alpha = 0.5, wander = 30, rise = -10 },
+    },
+    textShade = 0.7,
+}
+ns.ART.coast = {
+    kind = "scene", size = 380, base = "art_coast_base", glow = { 1, 0.8, 0.4, 0.07 },
+    flips = {
+        { "art_coast_glitter", box = { 552, 672, 968, 836 }, loop = 4, alpha = 0.9 },
+        { "art_coast_foam", box = { 240, 640, 876, 928 }, loop = 4.5, alpha = 0.9 },
+    },
+    lights = {
+        { 520, 186, size = 130, rgb = { 1, 0.85, 0.45 }, alpha = 0.6, period = 2.5, beamFlash = true },
+        { 780, 600, size = 260, rgb = { 1, 0.75, 0.35 }, alpha = 0.3, period = 5 },
+    },
+    beam = { 520, 186, file = "art_coast_beam", len = 520, width = 120, period = 7, alpha = 0.55, rgb = { 1, 0.92, 0.7 } },
+    parts = {
+        { "bird", rate = 0.35, box = { 120, 200, 920, 480 }, size = 24, rgb = { 0.12, 0.1, 0.08 }, alpha = 0.85 },
+        { "mote", rate = 5, box = { 150, 700, 860, 860 }, size = 12, rgb = { 1, 1, 1 }, alpha = 0.55, wander = 20, rise = 50 },
+    },
+    textShade = 0.7,
+}
+ns.ART.alliance_banner = {
+    kind = "scene", size = 370, base = "art_alli_base", glow = { 0.5, 0.65, 1, 0.07 },
+    flips = { { "art_alli_banner", box = { 384, 174, 631, 633 }, loop = 2.6, alpha = 1, blend = true } },
+    lights = { { 495, 330, size = 260, rgb = { 1, 0.85, 0.4 }, alpha = 0.12, period = 4 } },
+    parts = {
+        { "bird", rate = 0.3, box = { 180, 120, 860, 560 }, size = 24, rgb = { 0.15, 0.17, 0.25 }, alpha = 0.85 },
+        { "mote", rate = 0.8, box = { 200, 560, 820, 900 }, size = 10, rgb = { 1, 0.95, 0.75 }, alpha = 0.4, wander = 26, rise = 6 },
+    },
+    textShade = 0.7,
+}
+ns.ART.horde_banner = {
+    kind = "scene", size = 380, base = "art_horde_base", glow = { 1, 0.4, 0.2, 0.08 },
+    flips = { { "art_horde_banner", box = { 419, 220, 627, 688 }, loop = 2.8, alpha = 1, blend = true } },
+    lights = {
+        { 333, 605, size = 170, rgb = { 1, 0.55, 0.15 }, alpha = 0.75, flicker = true },
+        { 700, 605, size = 170, rgb = { 1, 0.55, 0.15 }, alpha = 0.75, flicker = true },
+    },
+    parts = {
+        { "mote", rate = 3, box = { 318, 575, 348, 600 }, size = 10, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 8, rise = 60 },
+        { "mote", rate = 3, box = { 685, 575, 715, 600 }, size = 10, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 8, rise = 60 },
+        { "mote", rate = 1, box = { 150, 650, 880, 900 }, size = 9, rgb = { 0.9, 0.6, 0.4 }, alpha = 0.4, wander = 30, rise = 4 },
+    },
+    textShade = 0.7,
+}
+ns.ART.inn = {
+    indoor = true,
+    kind = "scene", size = 380, base = "art_inn_base", glow = { 1, 0.6, 0.25, 0.10 },
+    flips = { { "art_inn_fire", box = { 464, 524, 788, 680 }, loop = 2.2, alpha = 0.9 } },
+    lights = {
+        { 630, 600, size = 340, rgb = { 1, 0.55, 0.2 }, alpha = 0.45, flicker = true },
+        { 269, 163, size = 110, rgb = { 1, 0.75, 0.35 }, alpha = 0.6, flicker = true },
+        { 147, 359, size = 70, rgb = { 1, 0.75, 0.35 }, alpha = 0.5, flicker = true },
+        { 452, 184, size = 60, rgb = { 1, 0.8, 0.4 }, alpha = 0.55, flicker = true },
+        { 498, 184, size = 60, rgb = { 1, 0.8, 0.4 }, alpha = 0.55, flicker = true },
+        { 841, 640, size = 90, rgb = { 1, 0.8, 0.4 }, alpha = 0.65, flicker = true },
+    },
+    parts = {
+        { "mote", rate = 5, box = { 540, 570, 720, 630 }, size = 10, rgb = { 1, 0.6, 0.2 }, alpha = 0.9, wander = 12, rise = 55 },
+        { "mote", rate = 2, box = { 570, 450, 650, 470 }, size = 34, rgb = { 0.55, 0.5, 0.45 }, alpha = 0.35, wander = 16, rise = 30 },
+    },
+    textShade = 0.72,
+}
+ns.ART.nelf_town = {
+    nightArt = true,
+    kind = "scene", size = 380, base = "art_nelf_base", glow = { 0.55, 0.5, 1, 0.09 },
+    flips = {
+        { "art_nelf_well", box = { 384, 644, 808, 760 }, loop = 5, alpha = 0.9 },
+        { "art_nelf_falls", box = { 96, 372, 976, 932 }, loop = 1.8, alpha = 0.9 },
+        { "art_nelf_banner", box = { 201, 126, 348, 617 }, loop = 3, alpha = 1, blend = true },
+    },
+    lights = {
+        { 596, 702, size = 380, rgb = { 0.6, 0.8, 1 }, alpha = 0.4, period = 4 },
+        { 715, 163, size = 280, rgb = { 0.75, 0.82, 1 }, alpha = 0.3, period = 7 },
+        { 351, 310, size = 110, rgb = { 0.75, 0.65, 1 }, alpha = 0.6, flicker = true },
+        { 131, 302, size = 70, rgb = { 0.75, 0.65, 1 }, alpha = 0.5, flicker = true },
+        { 878, 425, size = 80, rgb = { 0.75, 0.65, 1 }, alpha = 0.5, flicker = true },
+    },
+    parts = {
+        { "wisp", rate = 1.4, box = { 470, 660, 720, 720 }, size = 36, rgb = { 0.6, 0.8, 1 }, alpha = 0.7, wander = 20, rise = 40 },
+        { "firefly", rate = 1.0, box = { 560, 40, 960, 300 }, size = 12, rgb = { 0.9, 0.95, 1 }, alpha = 0.8, wander = 2, rise = 0 },
+        { "leaf", rate = 1.0, box = { 330, 60, 900, 260 }, floor = 820, size = 16, rgb = { 0.65, 0.5, 1 }, alpha = 0.8, wind = 8, fall = 24 },
+        { "firefly", rate = 1.2, box = { 150, 600, 900, 900 }, size = 20, rgb = { 0.7, 0.9, 1 }, alpha = 0.8 },
+    },
+    textShade = 0.7,
+}
+-- ===== capital cities (their own art) =====
+ns.ART.stormwind = {
+    arrival = { 512, 170, size = 760, rgb = { 1, 0.93, 0.7 }, alpha = 0.55 },
+    kind = "scene", capital = true, size = 390, base = "art_sw_base", glow = { 0.6, 0.75, 1, 0.07 },
+    flips = {
+        { "art_sw_banner_a", box = { 116, 406, 230, 723 }, loop = 2.7, alpha = 1, blend = true },
+        { "art_sw_banner_b", box = { 790, 417, 901, 706 }, loop = 2.9, alpha = 1, blend = true },
+        { "art_sw_banner_c", box = { 670, 507, 736, 709 }, loop = 2.3, alpha = 1, blend = true },
+        { "art_sw_banner_d", box = { 278, 517, 353, 730 }, loop = 2.5, alpha = 1, blend = true },
+    },
+    lights = {
+        { 511, 453, size = 120, rgb = { 1, 0.85, 0.4 }, alpha = 0.45, period = 3.5 },
+        { 512, 200, size = 420, rgb = { 1, 0.95, 0.8 }, alpha = 0.12, period = 8 },
+    },
+    parts = {
+        { "bird", rate = 0.4, box = { 120, 80, 900, 330 }, size = 24, rgb = { 0.15, 0.17, 0.25 }, alpha = 0.85 },
+        { "mote", rate = 1.0, box = { 200, 600, 820, 900 }, size = 10, rgb = { 1, 0.95, 0.8 }, alpha = 0.4, wander = 26, rise = 6 },
+    },
+    textShade = 0.72,
+}
+ns.ART.darnassus = {
+    nightArt = true,
+    arrival = { 512, 818, size = 620, rgb = { 0.6, 0.75, 1 }, alpha = 0.85 },
+    kind = "scene", capital = true, size = 390, base = "art_dn_base", glow = { 0.6, 0.55, 1, 0.09 },
+    flips = {
+        { "art_dn_beams", depth = "back", box = { 68, 76, 960, 696 }, loop = 9, alpha = 0.6 },
+        { "art_dn_water", box = { 256, 692, 772, 868 }, loop = 2.4, alpha = 0.95 },
+    },
+    lights = {
+        { 512, 818, size = 360, rgb = { 0.6, 0.75, 1 }, alpha = 0.35, period = 4.5 },
+        { 512, 448, size = 90, rgb = { 0.8, 0.85, 1 }, alpha = 0.55, period = 3.2 },
+        { 512, 622, size = 110, rgb = { 0.8, 0.85, 1 }, alpha = 0.6, period = 3.2 },
+        { 512, 388, size = 70, rgb = { 0.8, 0.85, 1 }, alpha = 0.5, period = 3.2 },
+        { 512, 690, size = 160, rgb = { 0.75, 0.82, 1 }, alpha = 0.4, period = 2.6 },
+    },
+    parts = {
+        { "wisp", rate = 1.3, prefill = 8, box = { 330, 790, 690, 840 }, size = 36, rgb = { 0.6, 0.75, 1 }, alpha = 0.7, wander = 22, rise = 38 },
+        { "leaf", rate = 1.2, box = { 150, 120, 880, 330 }, floor = 860, size = 16, rgb = { 0.65, 0.5, 1 }, alpha = 0.8, wind = 6, fall = 22 },
+        { "firefly", rate = 1.2, box = { 150, 500, 880, 880 }, size = 18, rgb = { 0.75, 0.85, 1 }, alpha = 0.75 },
+        { "mote", rate = 1.2, box = { 380, 150, 650, 600 }, size = 10, rgb = { 0.85, 0.9, 1 }, alpha = 0.5, wander = 16, rise = -12 },
+    },
+    textShade = 0.72,
+}
+ns.ART.orgrimmar = {
+    arrival = { 512, 720, size = 760, rgb = { 1, 0.45, 0.12 }, alpha = 0.8 },
+    kind = "scene", capital = true, size = 390, base = "art_og_base", glow = { 1, 0.45, 0.2, 0.08 },
+    flips = {
+        { "art_og_dust", depth = "front", box = { 92, 436, 932, 932 }, loop = 14, alpha = 0.7 },
+        { "art_og_banner_a", box = { 262, 522, 337, 662 }, loop = 2.4, alpha = 1, blend = true },
+        { "art_og_banner_b", box = { 808, 544, 893, 665 }, loop = 2.7, alpha = 1, blend = true },
+    },
+    lights = {
+        { 190, 700, size = 190, rgb = { 1, 0.5, 0.15 }, alpha = 0.8, flicker = true },
+        { 255, 752, size = 120, rgb = { 1, 0.5, 0.15 }, alpha = 0.65, flicker = true },
+        { 385, 735, size = 110, rgb = { 1, 0.5, 0.15 }, alpha = 0.6, flicker = true },
+        { 481, 738, size = 120, rgb = { 1, 0.5, 0.15 }, alpha = 0.65, flicker = true },
+        { 855, 712, size = 100, rgb = { 1, 0.5, 0.15 }, alpha = 0.55, flicker = true },
+        { 512, 225, size = 200, rgb = { 1, 0.65, 0.3 }, alpha = 0.3, period = 3 },
+    },
+    parts = {
+        { "mote", rate = 4, prefill = 10, box = { 160, 670, 220, 700 }, size = 11, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 10, rise = 60 },
+        { "mote", rate = 3, prefill = 6, box = { 455, 715, 505, 735 }, size = 10, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 8, rise = 55 },
+        { "mote", rate = 2, box = { 360, 715, 410, 730 }, size = 9, rgb = { 1, 0.6, 0.2 }, alpha = 0.9, wander = 8, rise = 50 },
+        { "mote", rate = 1.2, box = { 150, 400, 880, 880 }, size = 9, rgb = { 1, 0.7, 0.5 }, alpha = 0.4, wander = 30, rise = 4 },
+    },
+    textShade = 0.72,
+}
+ns.ART.thunderbluff = {
+    arrival = { 520, 300, size = 800, rgb = { 1, 0.85, 0.55 }, alpha = 0.6 },
+    kind = "scene", capital = true, size = 390, base = "art_tb_base", glow = { 1, 0.8, 0.5, 0.07 },
+    flips = {
+        { "art_tb_clouds", depth = "front", box = { 64, 500, 972, 872 }, loop = 22, alpha = 0.8, part = true },
+        { "art_tb_streamer_a", box = { 355, 280, 500, 372 }, loop = 1.6, alpha = 1, blend = true },
+        { "art_tb_streamer_b", box = { 585, 325, 685, 395 }, loop = 1.4, alpha = 1, blend = true },
+    },
+    lights = { { 520, 330, size = 600, rgb = { 1, 0.85, 0.55 }, alpha = 0.15, period = 6 } },
+    parts = {
+        { "bird", rate = 0.4, box = { 100, 180, 920, 420 }, size = 30, rgb = { 0.25, 0.18, 0.12 }, alpha = 0.85 },
+        { "mote", rate = 1, box = { 150, 300, 880, 700 }, size = 9, rgb = { 1, 0.9, 0.7 }, alpha = 0.4, wander = 30, rise = 4 },
+    },
+    textShade = 0.7,
+}
+ns.ART.undercity = {
+    indoor = true,
+    arrival = { 512, 800, size = 760, rgb = { 0.5, 1, 0.3 }, alpha = 0.8 },
+    kind = "scene", capital = true, size = 390, base = "art_uc_base", glow = { 0.45, 1, 0.3, 0.07 },
+    flips = {
+        { "art_uc_slime", box = { 112, 600, 908, 940 }, loop = 4, alpha = 0.9, surge = true },
+        { "art_uc_mist", depth = "front", box = { 0, 452, 1024, 1016 }, loop = 14, alpha = 0.8 },
+    },
+    lights = {
+        { 272, 528, size = 140, rgb = { 0.5, 1, 0.3 }, alpha = 0.7, flicker = true },
+        { 750, 527, size = 140, rgb = { 0.5, 1, 0.3 }, alpha = 0.7, flicker = true },
+        { 386, 553, size = 90, rgb = { 0.5, 1, 0.3 }, alpha = 0.6, flicker = true },
+        { 645, 552, size = 90, rgb = { 0.5, 1, 0.3 }, alpha = 0.6, flicker = true },
+        { 455, 573, size = 60, rgb = { 0.5, 1, 0.3 }, alpha = 0.5, flicker = true },
+        { 572, 570, size = 60, rgb = { 0.5, 1, 0.3 }, alpha = 0.5, flicker = true },
+        { 512, 820, size = 520, rgb = { 0.45, 1, 0.25 }, alpha = 0.2, period = 3.5 },
+    },
+    parts = {
+        { "mote", rate = 3, prefill = 8, box = { 300, 650, 720, 950 }, size = 11, rgb = { 0.55, 1, 0.3 }, alpha = 0.8, wander = 14, rise = 40 },
+        { "bird", rate = 0.25, box = { 200, 120, 830, 360 }, size = 22, rgb = { 0.05, 0.06, 0.05 }, alpha = 0.8 },
+    },
+    textShade = 0.72,
+}
+ns.ART.ironforge = {
+    arrival = { 512, 660, size = 560, rgb = { 1, 0.55, 0.15 }, alpha = 0.9 },
+    kind = "scene", capital = true, size = 390, base = "art_if_base", glow = { 1, 0.55, 0.2, 0.07 },
+    flips = {
+        { "art_if_heat", depth = "front", box = { 332, 520, 692, 920 }, loop = 6, alpha = 0.7 },
+        { "art_if_snow", box = { 56, 56, 968, 796 }, loop = 3, alpha = 0.75 },
+    },
+    lights = {
+        { 512, 660, size = 300, rgb = { 1, 0.55, 0.18 }, alpha = 0.45, period = 2.4 },
+        { 215, 788, size = 130, rgb = { 1, 0.5, 0.15 }, alpha = 0.7, flicker = true },
+        { 338, 722, size = 110, rgb = { 1, 0.5, 0.15 }, alpha = 0.65, flicker = true },
+        { 683, 722, size = 110, rgb = { 1, 0.5, 0.15 }, alpha = 0.65, flicker = true },
+        { 808, 788, size = 130, rgb = { 1, 0.5, 0.15 }, alpha = 0.7, flicker = true },
+    },
+    parts = {
+        { "mote", rate = 2.5, prefill = 8, box = { 190, 765, 240, 785 }, size = 10, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 8, rise = 55 },
+        { "mote", rate = 2.5, prefill = 8, box = { 783, 765, 833, 785 }, size = 10, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 8, rise = 55 },
+        { "mote", rate = 1.5, box = { 318, 705, 358, 718 }, size = 9, rgb = { 1, 0.6, 0.2 }, alpha = 0.9, wander = 6, rise = 50 },
+        { "mote", rate = 1.5, box = { 663, 705, 703, 718 }, size = 9, rgb = { 1, 0.6, 0.2 }, alpha = 0.9, wander = 6, rise = 50 },
+        { "snow", rate = 4, prefill = 20, box = { 90, 60, 940, 900 }, size = 9, rgb = { 0.95, 0.97, 1 }, wind = 35, fall = 45 },
+    },
+    textShade = 0.72,
+}
+-- The Great Forge and The Black Anvil: bigger, heavier, slower swing, twice the sparks, and the banner shakes
+ns.ART.forge_grand = {}
+for k, v in pairs(ns.ART.forge) do ns.ART.forge_grand[k] = v end
+ns.ART.forge_grand.size, ns.ART.forge_grand.cycle, ns.ART.forge_grand.sparks = 410, 2.4, 40
+ns.ART.forge_grand.bloom, ns.ART.forge_grand.shock, ns.ART.forge_grand.shake = 230, 1.45, 4
+
+-- Smithing and mining places that get their own look + the forge art.
+-- { name, status, epithet, weather, kind ("forge" or "mine"), indoors }
+for _, r in ipairs(ns.FORGE_PLACES) do
+    local base = (r[5] == "forge") and ns.FORGE_LOOK or ns.MINE_LOOK
+    local lk = { name = r[1], s = r[2], spin = 0 }
+    for k, v in pairs(base) do lk[k] = v end
+    local key = NormalizeZone(r[1])
+    if not LOOKS[key] then EXTRA_ORDER[#EXTRA_ORDER + 1] = r[1] end
+    LOOKS[key] = lk
+    ZONE_LORE[key] = { r[3], r[4], r[6] == 1 }
+end
+
+-- Which looks use painted art instead of a line emblem
+for artKey, names in pairs(ns.ART_ASSIGN) do
+    for _, n in ipairs(names) do
+        local lk = LOOKS[NormalizeZone(n)]
+        local general = ns.ART[artKey] and ns.ART[artKey].kind == "scene" and not ns.ART[artKey].capital
+        if lk and not (general and ns.CAPITALS and ns.CAPITALS[n]) then
+            lk.art = artKey; lk.artTint = ns.ART_TINT and ns.ART_TINT[n]
+        end
+    end
+end
+
+local artBack = Tex(artMid, "BORDER", 1, "glow", "ADD")
+local artMist = Tex(artMid, "BORDER", 2, nil, "ADD")
+local artBase = Tex(artMid, "BORDER", 3, nil, "BLEND")
+local artEyes = { Tex(artMid, "ARTWORK", 1, "glow", "ADD"), Tex(artMid, "ARTWORK", 1, "glow", "ADD") }
+local artFire = Tex(artMid, "ARTWORK", 2, nil, "BLEND")      -- solid flames
+local artFireGlow = Tex(artMid, "ARTWORK", 3, nil, "ADD")    -- the same flames, as light
+local artShade = Tex(shadeHost, "ARTWORK", 4, "glow", "BLEND")  -- dark wash so text reads over the art
+artShade:SetPoint("CENTER", artShade:GetParent(), "TOP", 0, -150)
+local ART_TEX = { artBack, artMist, artBase, artEyes[1], artEyes[2], artFire, artFireGlow, artShade }
+
+-- forge layers
+local fgBase   = Tex(artMid, "BORDER", 3, nil, "BLEND")
+local fgCoal   = Tex(artMid, "ARTWORK", 1, nil, "ADD")
+local fgBar    = Tex(artMid, "ARTWORK", 1, nil, "ADD")
+local fgHammer = Tex(artMid, "ARTWORK", 2, nil, "BLEND")
+local fgRune   = Tex(artMid, "ARTWORK", 3, nil, "ADD")
+local fgBloom  = Tex(artMid, "ARTWORK", 3, "glow", "ADD")
+local fgShock  = Tex(artMid, "ARTWORK", 3, "ripple", "ADD")
+local FORGE_TEX = { fgBase, fgCoal, fgBar, fgHammer, fgRune, fgBloom, fgShock }
+local fgSparks = {}
+for i = 1, 44 do
+    local t = Tex(artMid, "ARTWORK", 3, "streak", "ADD")
+    t:Hide()
+    fgSparks[i] = { tex = t, alive = false }
+end
+-- arcane layers
+local AC = { motes = {}, glints = {} }
+AC.back    = Tex(artMid, "BORDER", 1, "glow", "ADD")
+AC.base    = Tex(artMid, "BORDER", 3, nil, "BLEND")
+AC.flow    = Tex(artMid, "ARTWORK", 1, nil, "ADD")
+AC.flow2   = Tex(artMid, "ARTWORK", 1, nil, "ADD")
+AC.runes   = Tex(artMid, "ARTWORK", 1, nil, "ADD")
+AC.crystal = Tex(artMid, "ARTWORK", 2, nil, "ADD")
+AC.chase   = Tex(artMid, "ARTWORK", 2, "glow", "ADD")
+AC.list = { AC.back, AC.base, AC.flow, AC.flow2, AC.runes, AC.crystal, AC.chase }
+for i = 1, 28 do
+    local t = Tex(artMid, "ARTWORK", 3, "mote", "ADD"); t:Hide()
+    AC.motes[i] = { tex = t, alive = false }
+end
+for i = 1, 8 do
+    local t = Tex(artMid, "ARTWORK", 3, "spark", "ADD"); t:Hide()
+    AC.glints[i] = t
+end
+AC.kick, AC.spawn, AC.glow = 0, 0, 0
+-- karazhan layers
+local KZ = { wglow = {} }
+KZ.back   = Tex(artMid, "BORDER", 1, "glow", "ADD")
+KZ.base   = Tex(artMid, "BORDER", 3, nil, "BLEND")
+KZ.moon   = Tex(artMid, "BORDER", 4, nil, "ADD")
+KZ.mist   = Tex(artMid, "ARTWORK", 1, nil, "ADD")
+KZ.mist2  = Tex(artMid, "ARTWORK", 1, nil, "ADD")
+KZ.win    = Tex(artMid, "ARTWORK", 2, nil, "ADD")
+KZ.flash  = Tex(artMid, "ARTWORK", 2, nil, "ADD")
+KZ.raven  = Tex(artMid, "ARTWORK", 4, nil, "BLEND")
+KZ.raven2 = Tex(artMid, "ARTWORK", 5, nil, "BLEND")
+KZ.list = { KZ.back, KZ.base, KZ.moon, KZ.mist, KZ.mist2, KZ.win, KZ.flash, KZ.raven, KZ.raven2 }
+for i = 1, 10 do
+    local t = Tex(artMid, "ARTWORK", 3, "glow", "ADD"); t:Hide()
+    KZ.wglow[i] = t
+end
+for _, t in ipairs(KZ.list) do t:Hide() end
+-- hourglass layers
+local HG = { gems = {}, grains = {} }
+HG.back    = Tex(artMid, "BORDER", 1, "glow", "ADD")
+HG.base    = Tex(artMid, "BORDER", 3, nil, "BLEND")
+HG.runes   = Tex(artMid, "ARTWORK", 1, nil, "ADD")
+HG.sand    = Tex(artMid, "ARTWORK", 1, nil, "ADD")
+HG.stream  = Tex(artMid, "ARTWORK", 2, nil, "ADD")
+HG.stream2 = Tex(artMid, "ARTWORK", 2, nil, "ADD")
+HG.pool    = Tex(artMid, "ARTWORK", 2, "glow", "ADD")
+HG.chase   = Tex(artMid, "ARTWORK", 2, "glow", "ADD")
+HG.list = { HG.back, HG.base, HG.runes, HG.sand, HG.stream, HG.stream2, HG.pool, HG.chase }
+for i = 1, 6 do
+    local t = Tex(artMid, "ARTWORK", 3, "glow", "ADD"); t:Hide()
+    HG.gems[i] = t
+end
+for i = 1, 30 do
+    local t = Tex(artMid, "ARTWORK", 3, "mote", "ADD"); t:Hide()
+    HG.grains[i] = { tex = t, alive = false }
+end
+for _, t in ipairs(HG.list) do t:Hide() end
+-- gadgetzan layers
+local GZ = { wglow = {} }
+GZ.back   = Tex(artMid, "BORDER", 1, "glow", "ADD")
+GZ.base   = Tex(artMid, "BORDER", 3, nil, "BLEND")
+GZ.rays   = Tex(artMid, "BORDER", 4, nil, "ADD")
+GZ.rays2  = Tex(artMid, "BORDER", 4, nil, "ADD")
+GZ.sun    = Tex(artMid, "BORDER", 4, "glow", "ADD")
+GZ.sails  = Tex(artMid, "ARTWORK", 1, nil, "BLEND")
+GZ.flag   = Tex(artMid, "ARTWORK", 1, nil, "BLEND")
+GZ.flag2  = Tex(artMid, "ARTWORK", 2, nil, "BLEND")
+GZ.smoke  = Tex(artMid, "ARTWORK", 1, nil, "BLEND")
+GZ.smoke2 = Tex(artMid, "ARTWORK", 2, nil, "BLEND")
+GZ.win    = Tex(artMid, "ARTWORK", 2, nil, "ADD")
+GZ.sand   = Tex(artMid, "ARTWORK", 3, nil, "ADD")
+GZ.sand2  = Tex(artMid, "ARTWORK", 3, nil, "ADD")
+GZ.list = { GZ.back, GZ.base, GZ.rays, GZ.rays2, GZ.sun, GZ.sails, GZ.flag, GZ.flag2, GZ.smoke, GZ.smoke2, GZ.win, GZ.sand, GZ.sand2 }
+for i = 1, 6 do
+    local t = Tex(artMid, "ARTWORK", 2, "glow", "ADD"); t:Hide()
+    GZ.wglow[i] = t
+end
+for _, t in ipairs(GZ.list) do t:Hide() end
+-- general scene layers
+local SC = { flips = {}, pool = {} }
+SC.back = Tex(artMid, "BORDER", 1, "glow", "ADD")
+SC.base = Tex(artMid, "BORDER", 3, nil, "BLEND")
+SC.lit = Tex(artMid, "BORDER", 4, nil, "ADD"); SC.lit:Hide()   -- lightning lighting up the painting
+for i = 1, 5 do
+    SC.flips[i] = { Tex(artMid, "ARTWORK", math.min(i, 3), nil, "ADD"), Tex(artMid, "ARTWORK", math.min(i, 3), nil, "ADD") }
+    SC.flips[i][1]:Hide(); SC.flips[i][2]:Hide()
+end
+for i = 1, 56 do
+    local t = Tex(artMid, "ARTWORK", 4, "mote", "ADD"); t:Hide()
+    SC.pool[i] = { tex = t, alive = false }
+end
+SC.lights = {}
+SC.beamR = Tex(artMid, "ARTWORK", 3, nil, "ADD"); SC.beamL = Tex(artMid, "ARTWORK", 3, nil, "ADD")
+SC.beamR:Hide(); SC.beamL:Hide()
+-- capital arrival: a burst of rays, a flash, and a flare at the city's heart
+SC.burst  = Tex(artMid, "ARTWORK", 5, "rays", "ADD"); SC.burst:Hide()
+SC.flare  = Tex(artMid, "ARTWORK", 5, "glow", "ADD"); SC.flare:Hide()
+SC.arrive = Tex(artMid, "ARTWORK", 5, "glow", "ADD"); SC.arrive:Hide()
+for i = 1, 7 do SC.lights[i] = Tex(artMid, "ARTWORK", 2, "glow", "ADD"); SC.lights[i]:Hide() end
+SC.back:Hide(); SC.base:Hide()
+for _, t in ipairs(AC.list) do t:Hide() end
+for _, t in ipairs(ART_TEX) do t:Hide() end
+for _, t in ipairs(FORGE_TEX) do t:Hide() end
+local art = nil
+-- ambient wings: the painting's own colours, blurred out across the banner behind it
+local artWing = Tex(artMid, "BACKGROUND", 3, nil, "BLEND"); artWing:Hide()
+-- back layer: wings and the soft glows behind each painting; front layer: everything that flies
+for _, t in ipairs({ artWing, artBack, artMist, AC.back, KZ.back, HG.back, GZ.back, SC.back }) do t:SetParent(hostBack) end
+for _, list in ipairs({ fgSparks, AC.motes, HG.grains, SC.pool }) do
+    for _, p in ipairs(list) do p.tex:SetParent(hostFront) end
+end
+KZ.raven:SetParent(hostFront); KZ.raven2:SetParent(hostFront)
+local forgeCycle, impT = -1, -100
+
+local function ArtPoint(a, sx, sy)
+    local k = a.size / 1024
+    return (sx - 512) * k, EMBLEM_Y + (512 - sy) * k
+end
+
+local function HideArt()
+    art = nil
+    artWing:Hide()
+    for _, t in ipairs(ART_TEX) do t:Hide() end
+    for _, t in ipairs(FORGE_TEX) do t:Hide() end
+    for _, s in ipairs(fgSparks) do s.alive = false; s.tex:Hide() end
+    for _, t in ipairs(AC.list) do t:Hide() end
+    for _, m in ipairs(AC.motes) do m.alive = false; m.tex:Hide() end
+    for _, t in ipairs(AC.glints) do t:Hide() end
+    for _, t in ipairs(KZ.list) do t:Hide() end
+    for _, t in ipairs(KZ.wglow) do t:Hide() end
+    for _, t in ipairs(HG.list) do t:Hide() end
+    for _, t in ipairs(HG.gems) do t:Hide() end
+    for _, m in ipairs(HG.grains) do m.alive = false; m.tex:Hide() end
+    for _, t in ipairs(GZ.list) do t:Hide() end
+    for _, t in ipairs(GZ.wglow) do t:Hide() end
+    SC.back:Hide(); SC.base:Hide(); SC.lit:Hide()
+    for _, pair in ipairs(SC.flips) do pair[1]:Hide(); pair[2]:Hide() end
+    for _, p in ipairs(SC.pool) do p.alive = false; p.tex:Hide() end
+    for _, l in ipairs(SC.lights) do l:Hide() end
+    SC.beamR:Hide(); SC.beamL:Hide()
+    SC.burst:Hide(); SC.flare:Hide(); SC.arrive:Hide()
+end
+
+local function SetupArcane(a)
+    local k = a.size / 1024
+    for _, pair in ipairs({ { AC.base, a.base }, { AC.flow, a.flow }, { AC.flow2, a.flow }, { AC.runes, a.runes }, { AC.crystal, a.crystal } }) do
+        pair[1]:SetTexture(MEDIA .. pair[2]); pair[1]:SetSize(a.size, a.size)
+        pair[1]:SetPoint("CENTER", pair[1]:GetParent(), "TOP", 0, EMBLEM_Y)
+    end
+    AC.back:SetSize(a.size * 1.3, a.size * 1.3)
+    AC.back:SetPoint("CENTER", AC.back:GetParent(), "TOP", ArtPoint(a, a.centre[1], a.centre[2]))
+    AC.chase:SetSize(150 * k, 150 * k)
+    for _, t in ipairs(AC.list) do t:SetVertexColor(1, 1, 1, 0); t:Show() end
+    for i, t in ipairs(AC.glints) do
+        local s = a.shards[i]
+        if s then
+            t:SetSize(56 * k, 56 * k)
+            t:SetPoint("CENTER", t:GetParent(), "TOP", ArtPoint(a, s[1], s[2]))
+            t:SetVertexColor(1, 0.9, 1, 0); t:Show()
+        end
+    end
+    artShade:SetVertexColor(0, 0, 0, 0); artShade:Show()
+    AC.kick, AC.spawn, AC.glow = 0, 0, 0
+end
+
+local function UpdateArcane(a, t, dt)
+    local k = a.size / 1024
+    local e = EaseOut((t - 0.15) / 1.4)
+    local breathe = 0.5 + 0.5 * math.sin(t * PI2 / 2.4)
+    local gr, gg, gb = a.glow[1], a.glow[2], a.glow[3]
+    AC.base:SetVertexColor(1, 1, 1, 0.7 * e)
+    AC.back:SetVertexColor(gr, gg, gb, (0.14 + 0.10 * breathe) * e)
+    -- tendrils: 32-frame loop flowing inward, blended between neighbouring frames so it never steps
+    local pos = (t * a.flowFrames / a.flowLoop) % a.flowFrames
+    local f0 = math.floor(pos); local mix = pos - f0
+    local f1 = (f0 + 1) % a.flowFrames
+    local nc, nr = a.flowCols, a.flowRows
+    local fa = 0.95 * EaseOut((t - 0.3) / 1.2)
+    AC.flow:SetTexCoord((f0 % nc) / nc, (f0 % nc + 1) / nc, math.floor(f0 / nc) / nr, (math.floor(f0 / nc) + 1) / nr)
+    AC.flow2:SetTexCoord((f1 % nc) / nc, (f1 % nc + 1) / nc, math.floor(f1 / nc) / nr, (math.floor(f1 / nc) + 1) / nr)
+    AC.flow:SetVertexColor(1, 1, 1, fa * (1 - mix))
+    AC.flow2:SetVertexColor(1, 1, 1, fa * mix)
+    AC.runes:SetVertexColor(1, 1, 1, (0.25 + 0.25 * breathe) * e)
+    -- a light circling the ring
+    local cxp, cyp = ArtPoint(a, a.centre[1], a.centre[2])
+    local ang = t * PI2 / 5
+    AC.chase:SetPoint("CENTER", AC.chase:GetParent(), "TOP", cxp + math.cos(ang) * a.ringR * k, cyp + math.sin(ang) * a.ringR * k)
+    AC.chase:SetVertexColor(gr, gg, gb, 0.8 * e)
+    -- motes spiral in from the ring and are absorbed by the crystal
+    AC.spawn = AC.spawn + dt * 9
+    while AC.spawn >= 1 do
+        AC.spawn = AC.spawn - 1
+        for _, m in ipairs(AC.motes) do
+            if not m.alive then
+                m.alive, m.age, m.life = true, 0, 1.4 + math.random() * 0.8
+                m.a, m.r0 = math.random() * PI2, (350 + math.random() * 50) * k
+                m.tex:SetSize(28 * k, 28 * k); m.tex:Show()
+                break
+            end
+        end
+    end
+    for _, m in ipairs(AC.motes) do
+        if m.alive then
+            m.age = m.age + dt
+            local u = m.age / m.life
+            if u >= 1 then
+                m.alive = false; m.tex:Hide()
+                AC.kick = math.min(1, AC.kick + 0.16)
+            else
+                local p = u ^ 1.6
+                local r = m.r0 * (1 - p) + 144 * k * p
+                local th = m.a + 1.3 * u
+                m.tex:SetPoint("CENTER", m.tex:GetParent(), "TOP", cxp + math.cos(th) * r, cyp + math.sin(th) * r)
+                -- fade in at the ring, brighten on the way in, melt into the crystal at the end
+                local fade = math.min(1, u / 0.2) * math.min(1, (1 - u) / 0.15)
+                m.tex:SetVertexColor(0.85, 0.7, 1, (0.35 + 0.65 * u) * fade * e)
+            end
+        end
+    end
+    AC.kick = AC.kick * (1 - math.min(1, dt * 1.2))
+    -- the flare eases toward the absorbed energy instead of jumping
+    AC.glow = AC.glow + (AC.kick - AC.glow) * math.min(1, dt * 4)
+    AC.crystal:SetVertexColor(1, 1, 1, (0.12 + 0.18 * breathe + 0.45 * AC.glow) * e)
+    for i, tg in ipairs(AC.glints) do
+        if tg:IsShown() then
+            local tw = (0.5 + 0.5 * math.sin(t * 2.2 + i * 1.7)) ^ 4
+            tg:SetVertexColor(1, 0.9, 1, 0.9 * tw * e)
+        end
+    end
+    artShade:SetSize(math.max(titleW + 220, 560), 230)
+    artShade:SetVertexColor(0, 0, 0, a.textShade * EaseOut((t - 0.2) / 1.0))
+end
+
+-- a flipbook cell's texcoords
+local function Cell(f, cols, rows)
+    local c, r = f % cols, math.floor(f / cols)
+    local iu, iv = 0.012 / cols, 0.012 / rows   -- inset so neighbouring frames never bleed in as thin lines
+    return c / cols + iu, (c + 1) / cols - iu, r / rows + iv, (r + 1) / rows - iv
+end
+
+function KZ.Setup(a)
+    local k = a.size / 1024
+    for _, pair in ipairs({ { KZ.base, a.base }, { KZ.flash, a.base }, { KZ.mist, a.mist }, { KZ.mist2, a.mist }, { KZ.moon, a.moon }, { KZ.win, a.windows } }) do
+        pair[1]:SetTexture(MEDIA .. pair[2]); pair[1]:SetSize(a.size, a.size)
+        pair[1]:SetPoint("CENTER", pair[1]:GetParent(), "TOP", 0, EMBLEM_Y)
+    end
+    KZ.back:SetSize(a.moonR * 6 * k, a.moonR * 6 * k)
+    KZ.back:SetPoint("CENTER", KZ.back:GetParent(), "TOP", ArtPoint(a, a.moonC[1], a.moonC[2]))
+    KZ.raven:SetTexture(MEDIA .. a.raven); KZ.raven2:SetTexture(MEDIA .. a.raven)
+    for _, t in ipairs(KZ.list) do t:SetVertexColor(1, 1, 1, 0); t:Show() end
+    for i, t in ipairs(KZ.wglow) do
+        local w = a.wins[i]
+        if w then
+            t:SetSize(46 * k, 46 * k)
+            t:SetPoint("CENTER", t:GetParent(), "TOP", ArtPoint(a, w[1], w[2]))
+            t:SetVertexColor(a.fel[1], a.fel[2], a.fel[3], 0); t:Show()
+        end
+    end
+    artShade:SetVertexColor(0, 0, 0, 0); artShade:Show()
+    KZ.bolt, KZ.lap0 = 3 + math.random() * 3, math.random() * PI2
+end
+
+function KZ.Update(a, t, dt)
+    local e = EaseOut((t - 0.15) / 1.6)
+    local breathe = 0.5 + 0.5 * math.sin(t * PI2 / 5)
+    -- lightning: a double flash every few seconds, lighting the tower's silhouette
+    if t > KZ.bolt + 1 then KZ.bolt = t + 5 + math.random() * 6 end
+    local bt = t - KZ.bolt
+    local fl = 0
+    if bt > 0 then fl = math.exp(-bt * 12) + ((bt > 0.18) and 0.7 * math.exp(-(bt - 0.18) * 10) or 0) end
+    KZ.base:SetVertexColor(1, 1, 1, 0.92 * e)
+    KZ.flash:SetVertexColor(0.7, 0.8, 1, 0.45 * fl * e)
+    KZ.moon:SetVertexColor(1, 1, 1, (0.45 + 0.2 * breathe + 0.35 * fl) * e)
+    KZ.back:SetVertexColor(0.45, 0.55, 0.9, (0.10 + 0.06 * breathe + 0.2 * fl) * e)
+    -- ghost mist: a long seamless loop, blended between neighbouring frames
+    local pos = (t * a.mistFrames / a.mistLoop) % a.mistFrames
+    local f0 = math.floor(pos); local mix = pos - f0
+    local f1 = (f0 + 1) % a.mistFrames
+    local ma = 0.75 * EaseOut((t - 0.2) / 1.5)
+    KZ.mist:SetTexCoord(Cell(f0, a.mistCols, a.mistRows)); KZ.mist:SetVertexColor(1, 1, 1, ma * (1 - mix))
+    KZ.mist2:SetTexCoord(Cell(f1, a.mistCols, a.mistRows)); KZ.mist2:SetVertexColor(1, 1, 1, ma * mix)
+    -- the windows: candle flicker, and now and then the fel stirs and they all burn green
+    local felP = math.max(0, math.sin(t * PI2 / 7 - 1.2)) ^ 6
+    KZ.win:SetVertexColor(1, 1, 1, (0.55 + 0.45 * felP) * e)
+    for i, g in ipairs(KZ.wglow) do
+        if g:IsShown() then
+            local fk = 0.5 + 0.22 * math.sin(t * 6.3 + i * 2.1) + 0.14 * math.sin(t * 11.7 + i * 0.7) + 0.08 * math.sin(t * 2.3 + i)
+            g:SetVertexColor(a.fel[1], a.fel[2], a.fel[3], (0.35 * fk + 0.6 * felP) * e)
+        end
+    end
+    -- the raven circles the tower, smaller and fainter on the far side of its loop
+    local th = KZ.lap0 + t * PI2 / a.ravenLap
+    local cx, cy = ArtPoint(a, a.moonC[1], a.moonC[2])
+    local near = 0.5 - 0.5 * math.sin(th)
+    local sc = 0.62 + 0.38 * near
+    local face = -math.sin(th)                      -- moving left = facing left, as painted
+    local sz = a.ravenSize * sc
+    local wf = math.max(0.3, math.abs(face))        -- narrows as it banks round the ends of the loop
+    -- flaps in bursts, gliding between them; frames are blended so the wingbeat is smooth
+    local burst = (0.5 + 0.5 * math.cos(t * PI2 / 3.6)) ^ 2
+    local fpos = 3.5 - 3.5 * burst * math.cos(t * PI2 * 2.4)
+    local r0 = math.floor(fpos); local rm = fpos - r0
+    local r1 = math.min(a.ravenFrames - 1, r0 + 1)
+    local ra = 0.95 * (0.7 + 0.3 * near) * EaseOut((t - 0.6) / 1.2)
+    local bob = math.sin(t * PI2 * 2.4) * 2 * sc * burst
+    local lit = 0.75 + 0.25 * fl
+    for idx, rt in ipairs({ KZ.raven, KZ.raven2 }) do
+        local l, r, tp, bm = Cell(idx == 1 and r0 or r1, a.ravenCols, a.ravenRows)
+        if face > 0 then rt:SetTexCoord(r, l, tp, bm) else rt:SetTexCoord(l, r, tp, bm) end
+        rt:SetSize(sz * wf, sz)
+        rt:ClearAllPoints()
+        rt:SetPoint("CENTER", rt:GetParent(), "TOP", cx + math.cos(th) * a.ravenRX, cy + 8 + math.sin(th) * a.ravenRY + bob)
+        rt:SetVertexColor(lit, lit, lit, idx == 1 and ra or ra * rm)
+    end
+    artShade:SetSize(math.max(titleW + 220, 560), 230)
+    artShade:SetVertexColor(0, 0, 0, a.textShade * EaseOut((t - 0.2) / 1.0))
+end
+
+function HG.Setup(a)
+    local k = a.size / 1024
+    for _, pair in ipairs({ { HG.base, a.base }, { HG.sand, a.sand }, { HG.runes, a.runes } }) do
+        pair[1]:SetTexture(MEDIA .. pair[2]); pair[1]:SetSize(a.size, a.size)
+        pair[1]:SetPoint("CENTER", pair[1]:GetParent(), "TOP", 0, EMBLEM_Y)
+    end
+    local c = a.streamBox
+    for _, st in ipairs({ HG.stream, HG.stream2 }) do
+        st:SetTexture(MEDIA .. a.stream)
+        st:SetSize((c[3] - c[1]) * k, (c[4] - c[2]) * k)
+        st:SetPoint("CENTER", st:GetParent(), "TOP", ArtPoint(a, (c[1] + c[3]) / 2, (c[2] + c[4]) / 2))
+    end
+    HG.back:SetSize(a.size * 1.25, a.size * 1.25)
+    HG.back:SetPoint("CENTER", HG.back:GetParent(), "TOP", 0, EMBLEM_Y)
+    HG.chase:SetSize(130 * k, 130 * k)
+    HG.pool:SetSize(150 * k, 70 * k)
+    HG.pool:SetPoint("CENTER", HG.pool:GetParent(), "TOP", ArtPoint(a, a.neck[1], a.pileY))
+    for _, t in ipairs(HG.list) do t:SetVertexColor(1, 1, 1, 0); t:Show() end
+    for i, g in ipairs(HG.gems) do
+        local p = a.gems[i]
+        if p then
+            g:SetSize(70 * k, 70 * k)
+            g:SetPoint("CENTER", g:GetParent(), "TOP", ArtPoint(a, p[1], p[2]))
+            g:SetVertexColor(1, 0.6, 0.15, 0); g:Show()
+        end
+    end
+    for _, m in ipairs(HG.grains) do m.alive = false; m.tex:Hide() end
+    artShade:SetVertexColor(0, 0, 0, 0); artShade:Show()
+    HG.spawn, HG.drift = 0, 0
+end
+
+function HG.Update(a, t, dt)
+    local k = a.size / 1024
+    local e = EaseOut((t - 0.15) / 1.5)
+    local breathe = 0.5 + 0.5 * math.sin(t * PI2 / 3)
+    HG.base:SetVertexColor(1, 1, 1, 0.9 * e)
+    HG.back:SetVertexColor(1, 0.65, 0.25, (0.10 + 0.06 * breathe) * e)
+    HG.sand:SetVertexColor(1, 1, 1, (0.25 + 0.2 * breathe) * e)
+    HG.runes:SetVertexColor(1, 1, 1, (0.3 + 0.3 * (0.5 + 0.5 * math.sin(t * PI2 / 4.5))) * e)
+    HG.pool:SetVertexColor(1, 0.75, 0.3, (0.25 + 0.15 * math.sin(t * 9)) * e)
+    -- the falling stream: a seamless loop, blended between neighbouring frames
+    local pos = (t * a.streamFrames / a.streamLoop) % a.streamFrames
+    local f0 = math.floor(pos); local mix = pos - f0
+    local f1 = (f0 + 1) % a.streamFrames
+    local sa = EaseOut((t - 0.3) / 0.8)
+    HG.stream:SetTexCoord(Cell(f0, a.streamCols, a.streamRows)); HG.stream:SetVertexColor(1, 1, 1, sa * (1 - mix))
+    HG.stream2:SetTexCoord(Cell(f1, a.streamCols, a.streamRows)); HG.stream2:SetVertexColor(1, 1, 1, sa * mix)
+    -- light running round the clock ring, like a hand sweeping the hours
+    local ang = math.pi / 2 - t * PI2 / 8
+    HG.chase:SetPoint("CENTER", HG.chase:GetParent(), "TOP", (a.ringC[1] - 512) * k + math.cos(ang) * a.ringR * k, EMBLEM_Y + (512 - a.ringC[2]) * k + math.sin(ang) * a.ringR * k)
+    HG.chase:SetVertexColor(1, 0.7, 0.3, 0.75 * e)
+    -- the amber gems pulse one after another, top to bottom
+    for i, g in ipairs(HG.gems) do
+        if g:IsShown() then
+            local p = (0.5 + 0.5 * math.sin(t * PI2 / 3 - i * 0.9)) ^ 3
+            g:SetVertexColor(1, 0.6, 0.15, (0.15 + 0.55 * p) * e)
+        end
+    end
+    -- grains: some fall through the neck onto the pile, some drift outward and fade like lost moments
+    local nx, ny = ArtPoint(a, a.neck[1], a.neck[2])
+    local _, py = ArtPoint(a, a.neck[1], a.pileY)
+    local cx0, cy0 = 0, EMBLEM_Y
+    HG.spawn = HG.spawn + dt * 10
+    HG.drift = HG.drift + dt * 5
+    for _, m in ipairs(HG.grains) do
+        if not m.alive then
+            if HG.spawn >= 1 then
+                HG.spawn = HG.spawn - 1
+                m.alive, m.kind, m.age = true, 1, 0
+                m.x, m.y, m.vy = nx + (math.random() - 0.5) * 3 * k, ny, -20 * k
+                m.tex:SetSize(10 * k, 10 * k); m.tex:Show()
+            elseif HG.drift >= 1 then
+                HG.drift = HG.drift - 1
+                local ang2 = math.random() * PI2
+                local r0 = (140 + math.random() * 120) * k
+                m.alive, m.kind, m.age, m.life = true, 2, 0, 2.5 + math.random() * 2
+                m.x, m.y = cx0 + math.cos(ang2) * r0, cy0 + math.sin(ang2) * r0
+                m.vx, m.vy = math.cos(ang2) * 14 * k, math.sin(ang2) * 14 * k + 6 * k
+                m.tex:SetSize(16 * k, 16 * k); m.tex:Show()
+            end
+        end
+        if m.alive then
+            m.age = m.age + dt
+            local alpha
+            if m.kind == 1 then
+                m.vy = m.vy - 900 * k * dt
+                m.y = m.y + m.vy * dt
+                if m.y <= py then m.alive = false; m.tex:Hide() end
+                alpha = math.min(1, m.age / 0.08)
+            else
+                local u = m.age / m.life
+                if u >= 1 then m.alive = false; m.tex:Hide() end
+                m.x, m.y = m.x + m.vx * dt, m.y + m.vy * dt
+                alpha = 0.8 * math.min(1, u / 0.2) * math.min(1, (1 - u) / 0.35)
+            end
+            if m.alive then
+                m.tex:SetPoint("CENTER", m.tex:GetParent(), "TOP", m.x, m.y)
+                m.tex:SetVertexColor(1, 0.8, 0.4, alpha * e)
+            end
+        end
+    end
+    HG.spawn, HG.drift = math.min(HG.spawn, 2), math.min(HG.drift, 2)
+    artShade:SetSize(math.max(titleW + 220, 560), 230)
+    artShade:SetVertexColor(0, 0, 0, a.textShade * EaseOut((t - 0.2) / 1.0))
+end
+
+-- place a texture over a box of the 1024px source painting
+local function PlaceBox(tex, a, b)
+    local k = a.size / 1024
+    tex:SetSize((b[3] - b[1]) * k, (b[4] - b[2]) * k)
+    tex:SetPoint("CENTER", tex:GetParent(), "TOP", ArtPoint(a, (b[1] + b[3]) / 2, (b[2] + b[4]) / 2))
+end
+
+-- two textures blended between neighbouring flipbook frames, so loops never step
+local function Flip(t1, t2, a, t, frames, loop, alpha, overlay)
+    local pos = (t * frames / loop) % frames
+    local f0 = math.floor(pos); local mix = pos - f0
+    t1:SetTexCoord(Cell(f0, 8, frames / 8)); t2:SetTexCoord(Cell((f0 + 1) % frames, 8, frames / 8))
+    -- additive layers crossfade; painted (blended) layers keep the first frame solid and fade the next one over it
+    t1:SetVertexColor(1, 1, 1, overlay and alpha or alpha * (1 - mix))
+    t2:SetVertexColor(1, 1, 1, alpha * mix)
+end
+
+function GZ.Setup(a)
+    local k = a.size / 1024
+    for _, pair in ipairs({ { GZ.base, a.base }, { GZ.rays, a.rays }, { GZ.rays2, a.rays }, { GZ.sand, a.sand }, { GZ.sand2, a.sand }, { GZ.win, a.windows } }) do
+        pair[1]:SetTexture(MEDIA .. pair[2]); pair[1]:SetSize(a.size, a.size)
+        pair[1]:SetPoint("CENTER", pair[1]:GetParent(), "TOP", 0, EMBLEM_Y)
+    end
+    for _, ft in ipairs({ GZ.flag, GZ.flag2 }) do ft:SetTexture(MEDIA .. a.flag); PlaceBox(ft, a, a.flagBox) end
+    for _, st in ipairs({ GZ.smoke, GZ.smoke2 }) do st:SetTexture(MEDIA .. a.smoke); PlaceBox(st, a, a.smokeBox) end
+    GZ.sails:SetTexture(MEDIA .. a.sails)
+    GZ.sails:SetSize(a.sailsSize * k, a.sailsSize * k)
+    GZ.sails:SetPoint("CENTER", GZ.sails:GetParent(), "TOP", ArtPoint(a, a.hub[1], a.hub[2]))
+    GZ.sun:SetSize(300 * k, 300 * k)
+    GZ.sun:SetPoint("CENTER", GZ.sun:GetParent(), "TOP", ArtPoint(a, a.sunC[1], a.sunC[2]))
+    GZ.back:SetSize(a.size * 1.2, a.size * 1.0)
+    GZ.back:SetPoint("CENTER", GZ.back:GetParent(), "TOP", ArtPoint(a, a.sunC[1], a.sunC[2]))
+    for _, t in ipairs(GZ.list) do t:SetVertexColor(1, 1, 1, 0); t:Show() end
+    for i, g in ipairs(GZ.wglow) do
+        local w = a.wins[i]
+        if w then
+            g:SetSize(40 * k, 40 * k)
+            g:SetPoint("CENTER", g:GetParent(), "TOP", ArtPoint(a, w[1], w[2]))
+            g:SetVertexColor(1, 0.6, 0.2, 0); g:Show()
+        end
+    end
+    artShade:SetVertexColor(0, 0, 0, 0); artShade:Show()
+    GZ.spin = math.random() * PI2
+end
+
+function GZ.Update(a, t, dt)
+    local e = EaseOut((t - 0.15) / 1.5)
+    -- a sandstorm thickens the blowing sand, speeds the windmill and the flag, and swallows the town
+    local storm = (mood.kind == "sand") and (0.5 + 0.5 * (mood.i or 1)) or 0
+    local breathe = 0.5 + 0.5 * math.sin(t * PI2 / 4)
+    local gr, gg, gb = SC.Grade(a)
+    GZ.base:SetVertexColor(gr, gg, gb, 0.92 * e * (1 - 0.35 * storm))
+    GZ.back:SetVertexColor(1, 0.6, 0.25, (0.10 + 0.05 * breathe) * e)
+    GZ.sun:SetVertexColor(1, 0.85, 0.5, (0.30 + 0.15 * breathe) * e * (1 - 0.5 * storm))
+    Flip(GZ.rays, GZ.rays2, a, t, 32, a.raysLoop, 0.8 * e * (1 - 0.6 * storm))
+    Flip(GZ.sand, GZ.sand2, a, t * (1 + storm), 32, a.sandLoop, (0.55 + 0.45 * storm) * EaseOut((t - 0.3) / 1.2))
+    Flip(GZ.flag, GZ.flag2, a, t * (1 + 0.6 * storm), 32, a.flagLoop, e, true)
+    Flip(GZ.smoke, GZ.smoke2, a, t, 32, a.smokeLoop, 0.85 * e, true)
+    -- the windmill turns steadily, faster in a gale
+    GZ.spin = GZ.spin - dt * PI2 / a.spinTime * (1 + 1.5 * storm)
+    GZ.sails:SetRotation(GZ.spin)
+    GZ.sails:SetVertexColor(1, 1, 1, e * (1 - 0.35 * storm))
+    -- lamplight in the windows
+    local fk = 0.75 + 0.15 * math.sin(t * 5.1) + 0.1 * math.sin(t * 13.3)
+    GZ.win:SetVertexColor(1, 1, 1, 0.6 * fk * e)
+    for i, g in ipairs(GZ.wglow) do
+        if g:IsShown() then
+            local f = 0.5 + 0.25 * math.sin(t * 6.1 + i * 2.3) + 0.15 * math.sin(t * 10.7 + i)
+            g:SetVertexColor(1, 0.6, 0.2, 0.45 * f * e)
+        end
+    end
+    artShade:SetSize(math.max(titleW + 220, 560), 230)
+    artShade:SetVertexColor(0, 0, 0, a.textShade * EaseOut((t - 0.2) / 1.0))
+end
+
+-- ===== general scenes: one engine for every landscape painting =====
+-- a scene is a painting plus looping layers (flips) and particles (parts), all described as data
+local SC_NIGHT = { night = 1, dusk = 0.5, dawn = 0.35, day = 0 }
+
+local SPAWN = {}
+function SPAWN.leaf(p, s, first)
+    p.x = s.box[1] + math.random() * (s.box[3] - s.box[1])
+    p.y = s.box[2] + math.random() * (s.box[4] - s.box[2])
+    p.vx, p.vy = (s.wind or 12) * (0.6 + 0.8 * math.random()), (s.fall or 30) * (0.7 + 0.6 * math.random())
+    p.life, p.sway, p.ph = 4 + math.random() * 3, 10 + math.random() * 14, math.random() * PI2
+    p.spin, p.rot = (math.random() - 0.5) * 4, math.random() * PI2
+end
+function SPAWN.snow(p, s, first)
+    local w = s.box[3] - s.box[1]
+    p.x = s.box[1] - w * 0.25 + math.random() * w * 1.1
+    p.y = first and (s.box[2] + math.random() * (s.box[4] - s.box[2])) or (s.box[2] - 10)
+    local depth = 0.5 + math.random()
+    p.vx, p.vy = (s.wind or 30) * depth, (s.fall or 60) * depth
+    p.life, p.sway, p.ph = 99, 4 + math.random() * 6, math.random() * PI2
+    p.scale = depth
+end
+function SPAWN.firefly(p, s, first)
+    p.ax = s.box[1] + math.random() * (s.box[3] - s.box[1])
+    p.ay = s.box[2] + math.random() * (s.box[4] - s.box[2])
+    p.life, p.ph, p.f1, p.f2 = 3.5 + math.random() * 3, math.random() * PI2, 0.6 + math.random() * 0.8, 0.5 + math.random() * 0.7
+    p.amp, p.rise = (s.wander or 18) * (0.6 + 0.8 * math.random()), s.rise or 6
+end
+SPAWN.wisp = SPAWN.firefly
+SPAWN.mote = SPAWN.firefly
+function SPAWN.bird(p, s, first)
+    p.dir = (math.random() < 0.5) and 1 or -1
+    p.x = (p.dir > 0) and s.box[1] or s.box[3]
+    p.y = s.box[2] + math.random() * (s.box[4] - s.box[2])
+    p.vx, p.life, p.ph = p.dir * (70 + math.random() * 35), 99, math.random() * PI2
+    p.scale = 0.7 + math.random() * 0.5
+end
+
+local PART_TEX = { leaf = "leaf", snow = "mote", firefly = "mote", wisp = "glow", mote = "mote", bird = "art_kara_raven" }
+
+local function SceneSpawn(s, first)
+    for _, p in ipairs(SC.pool) do
+        if not p.alive then
+            p.alive, p.age, p.spec = true, 0, s
+            SPAWN[s[1]](p, s, first)
+            p.tex:SetTexture(MEDIA .. PART_TEX[s[1]])
+            p.tex:SetBlendMode(s[1] == "bird" and "BLEND" or "ADD")
+            p.tex:SetTexCoord(0, 1, 0, 1); p.tex:SetRotation(0)
+            p.tex:Show()
+            return
+        end
+    end
+end
+
+-- the painting itself reacts to the hour and the weather
+SC.TIME_G  = { night = { 0.52, 0.60, 0.86 }, dusk = { 0.96, 0.74, 0.66 }, dawn = { 0.92, 0.82, 0.88 } }
+SC.TIME_GN = { night = { 0.90, 0.92, 1.00 }, dusk = { 0.96, 0.88, 0.90 }, dawn = { 0.95, 0.90, 0.95 } }
+SC.WX_G = { rain = { 0.80, 0.84, 0.92 }, storm = { 0.62, 0.66, 0.80 }, fog = { 0.84, 0.87, 0.92 }, sand = { 1.0, 0.80, 0.58 }, snow = { 0.97, 0.98, 1.0 } }
+function SC.Grade(a)
+    local r, g, b, lights = 1, 1, 1, 1
+    if not a or a.indoor then return r, g, b, lights end
+    local ph = mood.phase
+    if not (ZoneTitleBannerDB and ZoneTitleBannerDB.noDayNight) then
+        local tg = (a.nightArt and SC.TIME_GN or SC.TIME_G)[ph]
+        if tg then r, g, b = tg[1], tg[2], tg[3] end
+        if not a.nightArt then lights = 1 + (({ night = 0.8, dusk = 0.4, dawn = 0.25 })[ph or ""] or 0) end
+    end
+    local wg = mood.kind and SC.WX_G[mood.kind]
+    if wg then
+        local w = math.min(1, 0.45 + (mood.i or 0))
+        r, g, b = r * (1 + (wg[1] - 1) * w), g * (1 + (wg[2] - 1) * w), b * (1 + (wg[3] - 1) * w)
+        if mood.kind == "rain" or mood.kind == "storm" then lights = lights * 0.9 end
+    end
+    return r, g, b, lights
+end
+
+function SC.Setup(a, tint)
+    SC.tint = tint
+    SC.base:SetTexture(MEDIA .. a.base); SC.base:SetSize(a.size, a.size)
+    SC.base:SetPoint("CENTER", SC.base:GetParent(), "TOP", 0, EMBLEM_Y)
+    SC.base:SetVertexColor(1, 1, 1, 0); SC.base:Show()
+    SC.lit:SetTexture(MEDIA .. a.base); SC.lit:SetSize(a.size, a.size)
+    SC.lit:ClearAllPoints(); SC.lit:SetPoint("CENTER", SC.lit:GetParent(), "TOP", 0, EMBLEM_Y)
+    SC.lit:SetVertexColor(1, 1, 1, 0); SC.lit:Show()
+    SC.back:SetSize(a.size * 1.2, a.size * 1.2)
+    SC.back:SetPoint("CENTER", SC.back:GetParent(), "TOP", 0, EMBLEM_Y)
+    SC.back:SetVertexColor(1, 1, 1, 0); SC.back:Show()
+    for i, pair in ipairs(SC.flips) do
+        local fl = a.flips and a.flips[i]
+        for _, tx in ipairs(pair) do
+            if fl then
+                -- each layer can sit at its own depth: skies behind the painting, mist and fog in front of it
+                tx:SetParent((fl.depth == "back" and hostBack) or (fl.depth == "front" and hostFront) or artMid)
+                tx:SetTexture(MEDIA .. fl[1]); tx:SetBlendMode(fl.blend and "BLEND" or "ADD")
+                tx:ClearAllPoints()
+                if fl.box then
+                    local k, b = a.size / 1024, fl.box
+                    tx:SetSize((b[3] - b[1]) * k, (b[4] - b[2]) * k)
+                    tx:SetPoint("CENTER", tx:GetParent(), "TOP", ArtPoint(a, (b[1] + b[3]) / 2, (b[2] + b[4]) / 2))
+                else
+                    tx:SetSize(a.size, a.size); tx:SetPoint("CENTER", tx:GetParent(), "TOP", 0, EMBLEM_Y)
+                end
+                tx:SetVertexColor(1, 1, 1, 0); tx:Show()
+            else
+                tx:Hide()
+            end
+        end
+    end
+    if a.beam then
+        SC.beamR:SetTexture(MEDIA .. a.beam.file); SC.beamL:SetTexture(MEDIA .. a.beam.file)
+        SC.beamR:SetTexCoord(0, 1, 0, 1); SC.beamL:SetTexCoord(1, 0, 0, 1)
+        SC.beamR:ClearAllPoints(); SC.beamL:ClearAllPoints()
+        local bx, by = ArtPoint(a, a.beam[1], a.beam[2])
+        SC.beamR:SetPoint("LEFT", SC.beamR:GetParent(), "TOP", bx, by); SC.beamL:SetPoint("RIGHT", SC.beamL:GetParent(), "TOP", bx, by)
+        SC.beamR:Show(); SC.beamL:Show()
+    else
+        SC.beamR:Hide(); SC.beamL:Hide()
+    end
+    for _, p in ipairs(SC.pool) do p.alive = false; p.tex:Hide() end
+    SC.acc = {}
+    for i, l in ipairs(SC.lights) do
+        local d = a.lights and a.lights[i]
+        if d then
+            local k = a.size / 1024
+            l:SetSize(d.size * k, d.size * k)
+            l:SetPoint("CENTER", l:GetParent(), "TOP", ArtPoint(a, d[1], d[2]))
+            l:SetVertexColor(1, 1, 1, 0); l:Show()
+        else
+            l:Hide()
+        end
+    end
+    -- start with the air already full of snow, so it doesn't begin empty
+    for _, s in ipairs(a.parts or {}) do
+        SC.acc[s] = 0
+        if s.prefill then for _ = 1, s.prefill do SceneSpawn(s, true) end end
+    end
+    if a.capital then
+        SC.burst:ClearAllPoints(); SC.burst:SetPoint("CENTER", SC.burst:GetParent(), "TOP", 0, EMBLEM_Y + 20)
+        SC.flare:ClearAllPoints(); SC.flare:SetPoint("CENTER", SC.flare:GetParent(), "TOP", 0, EMBLEM_Y + 10)
+        SC.flare:SetSize(a.size * 2.2, a.size * 1.4)
+        for _, tx in ipairs({ SC.burst, SC.flare, SC.arrive }) do tx:SetVertexColor(1, 1, 1, 0); tx:Show() end
+        local ar = a.arrival
+        if ar then
+            local k = a.size / 1024
+            SC.arrive:ClearAllPoints(); SC.arrive:SetPoint("CENTER", SC.arrive:GetParent(), "TOP", ArtPoint(a, ar[1], ar[2]))
+            SC.arrive:SetSize(ar.size * k, ar.size * k)
+        end
+    else
+        SC.burst:Hide(); SC.flare:Hide(); SC.arrive:Hide()
+    end
+    artShade:SetVertexColor(0, 0, 0, 0); artShade:Show()
+end
+
+function SC.Update(a, t, dt)
+    -- capitals: the arrival swells around the one-second mark, then settles
+    local bell = a.capital and math.exp(-((t - 1.0) / 0.75) ^ 2) or 0
+    if a.capital then
+        local c = (a.arrival and a.arrival.rgb) or { 1, 0.9, 0.7 }
+        local u = Clamp01(t / 2.8)
+        local bs = a.size * (0.7 + 1.1 * EaseOut(u))
+        SC.burst:SetSize(bs * 1.6, bs)
+        SC.burst:SetRotation(t * 0.12)
+        SC.burst:SetVertexColor(c[1], c[2], c[3], 0.55 * math.sin(math.pi * u) * (1 - u * 0.3))
+        SC.flare:SetVertexColor(c[1], c[2], c[3], 0.45 * math.exp(-((t - 0.45) / 0.35) ^ 2))
+        SC.arrive:SetVertexColor(c[1], c[2], c[3], (a.arrival and a.arrival.alpha or 0.8) * bell + 0.12 * EaseOut((t - 1.5) / 2))
+    end
+    local k = a.size / 1024
+    local e = EaseOut((t - 0.15) / 1.5)
+    local night = SC_NIGHT[mood.phase] or 0
+    local tr, tg, tb = 1, 1, 1
+    if SC.tint then tr, tg, tb = SC.tint[1], SC.tint[2], SC.tint[3] end
+    local gr, gg, gb, glights = SC.Grade(a)
+    SC.grade = { gr, gg, gb }
+    SC.base:SetVertexColor(tr * gr, tg * gg, tb * gb, 0.92 * e)
+    if a.indoor then SC.lit:Hide() else
+        SC.lit:SetVertexColor(0.75, 0.8, 1, 0.5 * (mood.flash or 0) * e)
+    end
+    local g = a.glow
+    if g then SC.back:SetVertexColor(g[1], g[2], g[3], (g[4] or 0.1) * e) end
+    -- looping layers, blended between neighbouring frames
+    for i, fl in ipairs(a.flips or {}) do
+        local pair = SC.flips[i]
+        local vis = fl.alpha * EaseOut((t - 0.3) / 1.2)
+        if fl.night then vis = vis * night end
+        if fl.day then vis = vis * (1 - night * fl.day) end
+        if fl.part then vis = vis * (1 - 0.65 * bell) end
+        if fl.surge then vis = vis * (1 + 1.4 * bell) end
+        local ft = t
+        if a.capital and fl.blend then ft = t + 2.4 * (1 - math.exp(-t * 1.3)) end   -- banners whip up on arrival
+        local pos = (ft * 32 / fl.loop) % 32
+        local f0 = math.floor(pos); local mix = pos - f0
+        local c = fl.rgb or { 1, 1, 1 }
+        pair[1]:SetTexCoord(Cell(f0, 8, 4)); pair[2]:SetTexCoord(Cell((f0 + 1) % 32, 8, 4))
+        local cr, cg, cb = c[1], c[2], c[3]
+        if fl.blend then cr, cg, cb = cr * gr, cg * gg, cb * gb end   -- painted pieces (banners) take the same grade
+        pair[1]:SetVertexColor(cr, cg, cb, fl.blend and vis or vis * (1 - mix))
+        pair[2]:SetVertexColor(cr, cg, cb, vis * mix)
+    end
+    -- lighthouse beam: sweeps round, long when side-on, flaring the lamp as it faces you
+    SC.flash = 0
+    local bm = a.beam
+    if bm then
+        local k = a.size / 1024
+        local ang = t * PI2 / (bm.period or 6)
+        local c = math.cos(ang)
+        SC.flash = math.max(0, math.sin(ang)) ^ 10 * 1.2
+        local ba = (bm.alpha or 0.7) * e
+        SC.beamR:SetSize(math.max(1, bm.len * k * math.max(0, c)), bm.width * k)
+        SC.beamL:SetSize(math.max(1, bm.len * k * math.max(0, -c)), bm.width * k)
+        SC.beamR:SetVertexColor(bm.rgb[1], bm.rgb[2], bm.rgb[3], ba * math.min(1, math.max(0, c) * 3))
+        SC.beamL:SetVertexColor(bm.rgb[1], bm.rgb[2], bm.rgb[3], ba * math.min(1, math.max(0, -c) * 3))
+    end
+    for i, d in ipairs(a.lights or {}) do
+        local l, c = SC.lights[i], d.rgb
+        if l then
+            local pl = 0.5 + 0.5 * math.sin(t * PI2 / (d.period or 3) + i)
+            if d.flicker then pl = 0.55 + 0.25 * math.sin(t * 7.3 + i) + 0.12 * math.sin(t * 17.9) + 0.08 * math.sin(t * 3.1) end
+            l:SetVertexColor(c[1], c[2], c[3], math.min(1, d.alpha * glights) * (0.55 + 0.45 * pl + (d.beamFlash and SC.flash or 0)) * e * (1 + 1.6 * bell))
+        end
+    end
+    -- particles
+    for _, s in ipairs(a.parts or {}) do
+        local rate = s.rate
+        if s.night then rate = rate * ((s.dayRate or 0.3) + (1 - (s.dayRate or 0.3)) * night) end
+        SC.acc[s] = (SC.acc[s] or 0) + dt * rate
+        while SC.acc[s] >= 1 do SC.acc[s] = SC.acc[s] - 1; SceneSpawn(s) end
+    end
+    for _, p in ipairs(SC.pool) do
+        if p.alive then
+            local s, kind = p.spec, p.spec[1]
+            p.age = p.age + dt
+            local x, y, alpha, size = p.x, p.y, 1, s.size
+            local c = s.rgb or { 1, 1, 1 }
+            if kind == "leaf" then
+                p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt
+                p.rot = p.rot + p.spin * dt
+                x = p.x + math.sin(p.age * 1.4 + p.ph) * p.sway
+                y = p.y
+                alpha = math.min(1, p.age / 0.5) * math.min(1, (p.life - p.age) / 0.8)
+                p.tex:SetRotation(p.rot)
+                if p.age >= p.life or y > (s.floor or 900) then p.alive = false end
+            elseif kind == "snow" then
+                p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt
+                x, y = p.x + math.sin(p.age * 1.7 + p.ph) * p.sway, p.y
+                size = s.size * p.scale
+                alpha = math.min(1, p.age / 0.4) * math.min(1, (s.box[4] - y) / 60) * (0.45 + 0.4 * p.scale)
+                if y > s.box[4] or x > s.box[3] + 40 then p.alive = false end
+            elseif kind == "bird" then
+                p.x = p.x + p.vx * dt
+                x, y = p.x, p.y + math.sin(p.age * 1.3 + p.ph) * 8
+                size = s.size * p.scale
+                local fpos = 3.5 + 3.5 * math.sin(p.age * PI2 * 2.2 + p.ph)
+                local l, r, tp, bm = Cell(math.floor(fpos + 0.5) % 8, 4, 2)
+                if p.dir > 0 then p.tex:SetTexCoord(r, l, tp, bm) else p.tex:SetTexCoord(l, r, tp, bm) end
+                local edge = math.min(x - s.box[1], s.box[3] - x)
+                alpha = math.max(0, math.min(1, edge / 60))
+                if x < s.box[1] - 5 or x > s.box[3] + 5 then p.alive = false end
+            else
+                -- fireflies, wisps and motes wander and blink
+                local u = p.age / p.life
+                x = p.ax + math.sin(p.age * p.f1 + p.ph) * p.amp
+                y = p.ay + math.cos(p.age * p.f2 + p.ph * 1.3) * p.amp * 0.6 - p.rise * p.age
+                local blink = (kind == "firefly") and (0.35 + 0.65 * (0.5 + 0.5 * math.sin(p.age * 2.6 + p.ph)) ^ 2) or 1
+                alpha = blink * math.min(1, u / 0.2) * math.min(1, (1 - u) / 0.3)
+                if s.night then alpha = alpha * ((s.dayAlpha or 0.4) + (1 - (s.dayAlpha or 0.4)) * night) end
+                if u >= 1 then p.alive = false end
+            end
+            if p.alive then
+                -- ambient particles (wide spawn areas) spread out across the wings; ones tied to a torch or fountain stay put
+                if s.wide == nil then s.wide = (s.box[3] - s.box[1]) >= 500 end
+                if s.wide and not (ZoneTitleBannerDB and ZoneTitleBannerDB.noWings) then x = 512 + (x - 512) * 2.6 end
+                p.tex:SetSize(size * k, size * k)
+                p.tex:SetPoint("CENTER", p.tex:GetParent(), "TOP", ArtPoint(a, x, y))
+                p.tex:SetVertexColor(c[1], c[2], c[3], (s.alpha or 1) * alpha * e)
+            else
+                p.tex:Hide()
+            end
+        end
+    end
+    artShade:SetSize(math.max(titleW + 220, 560), 230)
+    artShade:SetVertexColor(0, 0, 0, a.textShade * EaseOut((t - 0.2) / 1.0))
+end
+
+local function SetupForge(a)
+    local k = a.size / 1024
+    fgBase:SetTexture(MEDIA .. a.base); fgBase:SetSize(a.size, a.size)
+    fgBase:SetPoint("CENTER", fgBase:GetParent(), "TOP", 0, EMBLEM_Y)
+    for _, pair in ipairs({ { fgCoal, a.coal }, { fgBar, a.bar } }) do
+        pair[1]:SetTexture(MEDIA .. pair[2]); pair[1]:SetSize(a.size, a.size)
+        pair[1]:SetPoint("CENTER", pair[1]:GetParent(), "TOP", 0, EMBLEM_Y)
+    end
+    -- the hammer and rune images are centred on the grip, so rotating them swings the hammer from the grip
+    for _, pair in ipairs({ { fgHammer, a.hammer }, { fgRune, a.rune } }) do
+        pair[1]:SetTexture(MEDIA .. pair[2]); pair[1]:SetSize(a.size, a.size)
+        pair[1]:SetPoint("CENTER", pair[1]:GetParent(), "TOP", ArtPoint(a, a.pivot[1], a.pivot[2]))
+    end
+    fgBloom:SetSize(a.bloom, a.bloom)
+    fgBloom:SetPoint("CENTER", fgBloom:GetParent(), "TOP", ArtPoint(a, a.impact[1], a.impact[2]))
+    fgShock:SetPoint("CENTER", fgShock:GetParent(), "TOP", ArtPoint(a, a.impact[1], a.impact[2]))
+    for _, t in ipairs(FORGE_TEX) do t:SetVertexColor(1, 1, 1, 0); t:Show() end
+    artShade:SetVertexColor(0, 0, 0, 0); artShade:Show()
+    forgeCycle, impT = -1, -100
+end
+
+local function SetupArt(key, lk)
+    local a = ns.ART[key]
+    if not a then HideArt(); return end
+    HideArt()
+    art = a
+    -- art size relative to the text (set in the options window); everything else scales from a.size
+    local sc = (ZoneTitleBannerDB and ZoneTitleBannerDB.artScale) or 0.62
+    if not a._s0 then a._s0 = { size = a.size, ravenSize = a.ravenSize, ravenRX = a.ravenRX, ravenRY = a.ravenRY, bloom = a.bloom } end
+    for f0, v in pairs(a._s0) do a[f0] = v * sc end
+    if a.base and not (ZoneTitleBannerDB and ZoneTitleBannerDB.noWings) then
+        artWing:SetTexture(MEDIA .. a.base .. "_wing")
+        artWing:SetSize(math.max(a.size * 3.6, 900), a.size * 0.95)
+        artWing:ClearAllPoints(); artWing:SetPoint("CENTER", artWing:GetParent(), "TOP", 0, EMBLEM_Y)
+        artWing:SetVertexColor(1, 1, 1, 0); artWing:Show()
+    end
+    if a.kind == "forge" then SetupForge(a); return end
+    if a.kind == "arcane" then SetupArcane(a); return end
+    if a.kind == "kara" then KZ.Setup(a); return end
+    if a.kind == "hourglass" then HG.Setup(a); return end
+    if a.kind == "gadgetzan" then GZ.Setup(a); return end
+    if a.kind == "scene" then SC.Setup(a, lk and lk.artTint); return end
+    local k = a.size / 1024
+    artBase:SetTexture(MEDIA .. a.base)
+    artBase:SetSize(a.size, a.size)
+    artBase:SetPoint("CENTER", artBase:GetParent(), "TOP", 0, EMBLEM_Y)
+    if a.mist then artMist:SetTexture(MEDIA .. a.mist); artMist:SetSize(a.size, a.size) end
+    local c = a.fireCrop
+    for _, ft in ipairs({ artFire, artFireGlow }) do
+        ft:SetTexture(MEDIA .. a.fire)
+        ft:SetSize((c[3] - c[1]) * k, (c[4] - c[2]) * k)
+        ft:SetPoint("CENTER", ft:GetParent(), "TOP", ArtPoint(a, (c[1] + c[3]) / 2, (c[2] + c[4]) / 2))
+    end
+    for i, e in ipairs(a.eyes) do
+        artEyes[i]:SetSize(a.eyeSize * k, a.eyeSize * k)
+        artEyes[i]:SetPoint("CENTER", artEyes[i]:GetParent(), "TOP", ArtPoint(a, e[1], e[2]))
+    end
+    artBack:SetSize(a.backSize * k, a.backSize * k)
+    artBack:SetPoint("CENTER", artBack:GetParent(), "TOP", ArtPoint(a, 512, a.backY))
+    for _, t in ipairs(ART_TEX) do t:SetVertexColor(1, 1, 1, 0); t:Show() end
+    if not a.mist then artMist:Hide() end
+    artShade:SetVertexColor(0, 0, 0, 0)
+end
+
+-- hammer angle (degrees, + = counter-clockwise) over one cycle; the head meets the bar at u = 0.60
+ns.SWING = { { 0, -30 }, { 0.45, -38 }, { 0.60, 13 }, { 0.64, 9 }, { 0.68, 13 }, { 0.85, -10 }, { 1.0, -30 } }
+local function SwingAngle(u)
+    for i = 2, #ns.SWING do
+        local u0, a0, u1, a1 = ns.SWING[i - 1][1], ns.SWING[i - 1][2], ns.SWING[i][1], ns.SWING[i][2]
+        if u <= u1 then
+            local f = (u - u0) / (u1 - u0)
+            if u0 == 0.45 then f = f ^ 2.2 else f = 0.5 - 0.5 * math.cos(math.pi * f) end
+            return a0 + (a1 - a0) * f
+        end
+    end
+    return ns.SWING[#ns.SWING][2]
+end
+
+local function UpdateForge(a, t, dt)
+    local e = EaseOut((t - 0.15) / 1.4)
+    local scale = a.size / 320
+    -- the strike cycle starts after the banner has faded in
+    local ct = t - 0.6
+    local u = (ct >= 0) and ((ct % a.cycle) / a.cycle) or 0
+    local cyc = (ct >= 0) and math.floor(ct / a.cycle) or -1
+    if ct >= 0 and u >= 0.60 and cyc ~= forgeCycle then
+        forgeCycle, impT = cyc, t
+        -- spark burst from the point of impact
+        local ix, iy = ArtPoint(a, a.impact[1], a.impact[2])
+        local made = 0
+        for _, s in ipairs(fgSparks) do
+            if not s.alive and made < a.sparks then
+                made = made + 1
+                local ang = math.rad(15 + math.random() * 150)
+                local sp = (150 + math.random() * 230) * scale
+                s.alive, s.age, s.life = true, 0, 0.45 + math.random() * 0.55
+                s.x, s.y = ix, iy
+                s.vx, s.vy = math.cos(ang) * sp, math.sin(ang) * sp
+                s.w = (12 + math.random() * 10) * scale
+                s.tex:SetSize(s.w, 3 * scale)
+                s.tex:Show()
+            end
+        end
+    end
+    local since = t - impT
+    local imp = (since >= 0 and since < 1.5) and math.exp(-since / 0.22) or 0
+
+    fgBase:SetVertexColor(1, 1, 1, 0.66 * e)
+    fgCoal:SetVertexColor(1, 1, 1, (0.20 + 0.45 * imp + 0.06 * math.sin(t * 5)) * e)
+    fgBar:SetVertexColor(1, 1, 1, (0.22 + 1.0 * imp) * e)
+    local rad = math.rad(ct >= 0 and SwingAngle(u) or -30)
+    fgHammer:SetRotation(rad); fgRune:SetRotation(rad)
+    fgHammer:SetVertexColor(1, 1, 1, 0.92 * e)
+    fgRune:SetVertexColor(1, 1, 1, (0.30 + 0.55 * imp) * e)
+    fgBloom:SetVertexColor(1, 0.85, 0.5, 0.9 * imp)
+    if since >= 0 and since < 0.35 then
+        local p = since / 0.35
+        local r = (40 + 220 * p) * a.shock * scale
+        fgShock:SetSize(r, r * 0.28)
+        fgShock:SetVertexColor(1, 0.9, 0.7, 0.9 * (1 - p))
+    else
+        fgShock:SetVertexColor(1, 0.9, 0.7, 0)
+    end
+    -- sparks: fly out, arc down under gravity, cool from yellow to red
+    for _, s in ipairs(fgSparks) do
+        if s.alive then
+            s.age = s.age + dt
+            if s.age >= s.life then
+                s.alive = false; s.tex:Hide()
+            else
+                s.vy = s.vy - 900 * scale * dt
+                s.x, s.y = s.x + s.vx * dt, s.y + s.vy * dt
+                local fl = 1 - s.age / s.life
+                s.tex:SetRotation(math.atan2(s.vy, s.vx))
+                s.tex:SetVertexColor(1, 0.35 + 0.5 * fl, 0.15 + 0.25 * fl, fl)
+                s.tex:SetPoint("CENTER", s.tex:GetParent(), "TOP", s.x, s.y)
+            end
+        end
+    end
+    -- grand forges: the banner jolts on each hit
+    if a.shake > 0 and since >= 0 and since < 0.2 then
+        local amp = a.shake * (1 - since / 0.2)
+        shakeX = shakeX + (math.random() - 0.5) * 2 * amp
+        shakeY = shakeY + (math.random() - 0.5) * 1.4 * amp
+    end
+    artShade:SetSize(math.max(titleW + 220, 560), 230)
+    artShade:SetVertexColor(0, 0, 0, a.textShade * EaseOut((t - 0.2) / 1.0))
+end
+
+local function UpdateArt(t, dt)
+    if not art then return end
+    local a = art
+    if artWing:IsShown() then
+        local gr, gg, gb = SC.Grade(a)
+        artWing:SetVertexColor(gr, gg, gb, 0.95 * EaseOut((t - 0.1) / 1.4))
+    end
+    if a.kind == "forge" then UpdateForge(a, t, dt or 0); return end
+    if a.kind == "arcane" then UpdateArcane(a, t, dt or 0); return end
+    if a.kind == "kara" then KZ.Update(a, t, dt or 0); return end
+    if a.kind == "hourglass" then HG.Update(a, t, dt or 0); return end
+    if a.kind == "gadgetzan" then GZ.Update(a, t, dt or 0); return end
+    if a.kind == "scene" then SC.Update(a, t, dt or 0); return end
+    local e = EaseOut((t - 0.15) / 1.6)
+    local pulse = 0.5 + 0.5 * math.sin(t * PI2 / 1.6)       -- the pulsing green glow
+    local gr, gg, gb = a.glow[1], a.glow[2], a.glow[3]
+
+    -- skull: fades and settles in, faintly lit green by its own fire
+    local s = a.size * (0.9 + 0.1 * e)
+    artBase:SetSize(s, s)
+    artBase:SetVertexColor(1 - 0.10 * pulse, 1, 1 - 0.10 * pulse, a.baseAlpha * e)
+    artBack:SetVertexColor(gr, gg, gb, (0.16 + 0.14 * pulse) * e)
+
+    -- drifting mist (only for art that has a separate mist layer)
+    if a.mist then
+        artMist:SetPoint("CENTER", artMist:GetParent(), "TOP", 6 * math.sin(t * 0.9), EMBLEM_Y + 3 * math.sin(t * 0.6))
+        artMist:SetVertexColor(1, 1, 1, (0.55 + 0.2 * math.sin(t * 1.3)) * e)
+    end
+
+    -- dark wash behind the title and info lines, sized to the text
+    artShade:SetSize(math.max(titleW + 220, 560), 230)
+    artShade:SetVertexColor(0, 0, 0, (a.textShade or 0) * EaseOut((t - 0.2) / 1.0))
+
+    -- eye glow pulses
+    for i = 1, 2 do artEyes[i]:SetVertexColor(gr, gg, gb, (0.30 + 0.45 * pulse) * EaseOut((t - 0.4) / 1.2)) end
+
+    -- fire flipbook: 16 painted frames played as a loop
+    local fr = math.floor(t * a.fireFPS) % a.fireFrames
+    local col, row = fr % a.fireCols, math.floor(fr / a.fireCols)
+    local n = a.fireCols
+    local fa = EaseOut((t - 0.35) / 1.0)
+    artFire:SetTexCoord(col / n, (col + 1) / n, row / n, (row + 1) / n)
+    artFire:SetVertexColor(1, 1, 1, 0.85 * fa)
+    artFireGlow:SetTexCoord(col / n, (col + 1) / n, row / n, (row + 1) / n)
+    artFireGlow:SetVertexColor(1, 1, 1, (0.45 + 0.25 * pulse) * fa)
+end
+
+ns.SetupArt, ns.HideArt, ns.UpdateArt = SetupArt, HideArt, UpdateArt
+end
+
+-- === PLAYBACK ===========================================================
+local state, clock, outT = "IDLE", 0, 0
+local lastShownTitle = ""
+local shown = nil
+
+local holdOverride = nil
+local function GetHoldDuration()
+    if holdOverride then return holdOverride end
+    if ZoneTitleBannerDB and ZoneTitleBannerDB.holdDuration then
+        return ZoneTitleBannerDB.holdDuration
+    end
+    return 4.4
+end
+
+banner:SetScript("OnUpdate", function(_, dt)
+    if state == "IDLE" then return end
+    if dt > 0.1 then dt = 0.1 end
+    clock = clock + dt
+    UpdateParticles(dt)
+    UpdateFlair(clock)
+    UpdateMood(clock)
+    -- slow camera: the art layers push in and pan, each at its own depth (text stays put)
+    if ns.artHosts then
+        local a = ns.camArt and ns.ART[ns.camArt]
+        local on = a and not (ZoneTitleBannerDB and ZoneTitleBannerDB.noCamera)
+        local total = INTRO + GetHoldDuration() + 1.6
+        local u = Clamp01(clock / total)
+        local push, pan, ang = 0, 0, 0
+        if on then
+            push = (a.camZoom or 0.07) * u
+            if state == "OUT" then local o = Clamp01(outT / 1.6); push = push + 0.04 * o * o * (3 - 2 * o) end
+            pan = (a.camPan or 14) * u
+            ang = a.camAngle or ((#ns.camArt * 47) % 360) * math.pi / 180
+        end
+        for _, hd in ipairs(ns.artHosts) do
+            local h, d = hd[1], hd[2]
+            local sc = 1 + push * d
+            h:SetScale(sc)
+            h:ClearAllPoints()
+            h:SetPoint("TOP", banner, "TOP", math.cos(ang) * pan * d / sc, ((1 - sc) / sc) * EMBLEM_Y + math.sin(ang) * pan * 0.5 * d / sc)
+        end
+    end
+    ns.UpdateArt(clock, dt)
+    UpdateText(clock)
+    if state == "SHOW" and clock >= INTRO + GetHoldDuration() then
+        state, outT = "OUT", 0
+    end
+    if state == "OUT" then
+        -- a slow, eased dissolve while the camera keeps moving through the scene
+        outT = outT + dt
+        local k = Clamp01(outT / 1.6)
+        banner:SetAlpha(1 - k * k * (3 - 2 * k))
+        if k >= 1 then
+            state = "IDLE"
+            banner:Hide()
+            ClearParticles()
+        end
+    end
+end)
+
+ns.PHASE_LABEL = { dawn = "First Light", day = "Afternoon", dusk = "Dusk", night = "Dead of Night" }
+local function WeatherLine(zoneName, lore, preview, dot, phaseOv, kindOv)
+    local hour, minute = GetGameTime()
+    hour = hour or 12
+    minute = minute or 0
+    local ampm = (hour >= 12) and "PM" or "AM"
+    local dispHour = hour % 12
+    if dispHour == 0 then dispHour = 12 end
+    local phase, weather = GetAtmosphericStatus(zoneName, hour, lore)
+    if preview then weather = (lore and lore[2]) or weather end
+    if phaseOv then phase = ns.PHASE_LABEL[phaseOv] or phase end
+    if kindOv and ns.LIVE_LABELS[kindOv] then weather = ns.LIVE_LABELS[kindOv][3] end
+    return string.format("%d:%02d %s (%s)", dispHour, minute, ampm, phase) .. dot .. weather
+end
+
+local function Play(lk, title, epithetText, l1, l2, m, hold)
+    look = lk
+    holdOverride = hold
+    if not hold and lk.art and ns.ART[lk.art] and ns.ART[lk.art].capital then
+        holdOverride = ((ZoneTitleBannerDB and ZoneTitleBannerDB.holdDuration) or 4.4) + 2.5
+    end
+    tR, tG, tB = HexRGB(lk.t)
+    cR, cG, cB = HexRGB(lk.c)
+    aR, aG, aB = HexRGB(lk.a)
+
+    ClearParticles()
+    -- big soft fog/smoke puffs fight the painted art (which has its own mist), so skip them there
+    local artOn = lk.art and ns.ART[lk.art]
+    if not (artOn and (lk.fx == "fog" or lk.fx == "smoke" or lk.fx == "steam")) then AddEmitter(lk.fx, lk.p) end
+    ApplyMood(m)                              -- time of day + weather colour grading and extras
+    ApplyWeatherOverlay(m.kind, m.i)
+    emblem:SetTexture(MEDIA .. "emblem_" .. lk.emb)
+    emblem:SetRotation(0)
+    if lk.art and ns.ART[lk.art] then
+        ns.SetupArt(lk.art, lk)
+        ns.camArt = lk.art
+        emblem:Hide()                          -- painted art replaces the line emblem
+    else
+        ns.HideArt()
+        ns.camArt = nil
+        emblem:Show()
+    end
+    ShowFlair(lk.fl)
+
+    LayoutTitle(title)
+    epithet:SetText(epithetText)
+    epithet:SetTextColor(aR, aG, aB)
+    line1:SetText(l1)
+    line2:SetText(l2)
+    line1:SetTextColor(0.92, 0.87, 0.77)
+    line2:SetTextColor(0.92, 0.87, 0.77)
+
+    for _ = 1, 30 do UpdateParticles(0.1) end   -- pre-warm so particles are already drifting
+    clock, state = 0, "SHOW"
+    banner:SetAlpha(1)
+    UpdateText(0)
+    UpdateFlair(0)
+    banner:Show()
+end
+
+local lastAlertKind, lastAlertAt = nil, -1000
+
+local function TriggerZoneBanner(forcePreview, previewName, phaseOv, kindOv)
+    if not previewName and ZoneTitleBannerDB and ZoneTitleBannerDB.disabled and not forcePreview then return end
+
+    local zoneName, subZone, statusText, sr, sg, sb, lk
+    local hour = GetGameTime()
+    local m = { phase = phaseOv or PhaseFor(hour), outdoor = true, kind = kindOv, i = kindOv and 0.9 or 0 }
+    if previewName then
+        lk = FindLook(previewName)
+        if not lk then
+            print("|cffffd100ZoneTitleBanner:|r No zone matches \"" .. previewName .. "\".")
+            return
+        end
+        zoneName, subZone = lk.name, ""
+        local st = ns.STATUS[lk.s] or ns.STATUS.C
+        statusText = st[1]
+        sr, sg, sb = HexRGB(st[2])
+    else
+        zoneName = GetRealZoneText() or GetZoneText() or ""
+        if zoneName == "" then zoneName = "Azeroth" end
+        subZone = GetSubZoneText() or ""
+        local t = (subZone ~= "" and subZone ~= zoneName) and subZone or zoneName
+        if not forcePreview and t == lastShownTitle then return end
+        lastShownTitle = t
+        local pvpType = (C_PvP and C_PvP.GetZonePVPInfo and C_PvP.GetZonePVPInfo()) or (GetZonePVPInfo and GetZonePVPInfo()) or "none"
+        local r, g, b, _, label = GetZoneTheme(pvpType)
+        sr, sg, sb, statusText = r, g, b, label
+        lk = GetLook(subZone, zoneName)
+        -- No day/night or weather effects under a roof or inside a dungeon
+        m.outdoor = not ((IsIndoors and IsIndoors()) or (IsInInstance and IsInInstance()))
+        if m.outdoor then
+            local kind, _, _, i = GetLiveWeather()
+            m.kind, m.i = kind, i or 0
+            lastAlertKind = kind     -- this banner already shows the weather, no separate alert needed
+        end
+    end
+
+    local title = (subZone ~= "" and subZone ~= zoneName) and subZone or zoneName
+    local lore = GetZoneLore(subZone, zoneName)
+    local dot = "  |cff" .. Hex(HexRGB(lk.a)) .. "•|r  "
+    local status = "|cff" .. Hex(sr, sg, sb) .. statusText .. "|r"
+    local l1 = (subZone ~= "" and subZone ~= zoneName) and (zoneName .. dot .. status) or status
+    local l2 = WeatherLine(zoneName, lore, previewName ~= nil, dot, phaseOv, kindOv)
+    local ep = "~  " .. ((lore and lore[1]) or "Lands Yet Unwritten") .. "  ~"
+    shown = { zoneName = zoneName, lore = lore, preview = previewName ~= nil, dot = dot }
+    Play(lk, title, ep, l1, l2, m)
+end
+
+-- === WEATHER ALERTS: a short banner when a storm starts while you're out exploring ===
+ns.ALERT_LOOKS = {
+    sand  = { name = "", s = "C", t = "#ffe0a0", c = "#e0a040", a = "#e8c890", p = "#f0d090", fx = "sand", ent = "wind",  emb = "sun",       fl = "haze",      spin = 160 },
+    rain  = { name = "", s = "C", t = "#d8ecff", c = "#4a8ad0", a = "#a8c4e0", p = "#cde8ff", fx = "rain", ent = "drop",  emb = "waves",     fl = "ripple",    spin = 0 },
+    storm = { name = "", s = "C", t = "#e0e4ff", c = "#6a6ad0", a = "#b0b4e0", p = "#d8e4ff", fx = "rain", ent = "stamp", emb = "spiral",    fl = "lightning", spin = 30 },
+    snow  = { name = "", s = "C", t = "#eef6ff", c = "#7ab0ff", a = "#c0d8f0", p = "#ffffff", fx = "snow", ent = "frost", emb = "snowflake", fl = "glint",     spin = 140 },
+    fog   = { name = "", s = "C", t = "#dde2e8", c = "#8a96a8", a = "#c0c8d0", p = "#c8d0d8", fx = "fog",  ent = "smoke", emb = "moon",      fl = "none",      spin = 0 },
+}
+ns.ALERT_TEXT = {
+    sand = "The winds rise over %s", rain = "Rain sweeps across %s", storm = "A storm breaks over %s",
+    snow = "Snow begins to fall on %s", fog = "Fog rolls into %s",
+}
+ns.ALERT_DEFAULT_LABEL = { sand = "Sandstorm", rain = "Rain", storm = "Thunderstorm", snow = "Snowfall", fog = "Fog" }
+
+local function ShowWeatherAlert(kind, label, i, zoneName)
+    local lk = ns.ALERT_LOOKS[kind]
+    if not lk then return end
+    zoneName = zoneName or GetRealZoneText() or "Azeroth"
+    local hour, minute = GetGameTime()
+    hour, minute = hour or 12, minute or 0
+    local dispHour = hour % 12
+    if dispHour == 0 then dispHour = 12 end
+    local phase = GetAtmosphericStatus(zoneName, hour, nil)
+    local dot = "  |cff" .. Hex(HexRGB(lk.a)) .. "•|r  "
+    local l2 = string.format("%d:%02d %s (%s)", dispHour, minute, (hour >= 12) and "PM" or "AM", phase)
+    local m = { phase = PhaseFor(hour), outdoor = true, kind = kind, i = i or 0.7 }
+    shown = { zoneName = zoneName, lore = nil, preview = true, dot = dot }
+    Play(lk, label or ns.ALERT_DEFAULT_LABEL[kind], "~  " .. string.format(ns.ALERT_TEXT[kind], zoneName) .. "  ~", zoneName, l2, m, 3)
+end
+
+local function WeatherAlertCheck()
+    if ZoneTitleBannerDB and ZoneTitleBannerDB.noAlerts then return end
+    local kind, label, _, i = GetLiveWeather()
+    if not kind or kind == "clear" then lastAlertKind = nil; return end
+    if (IsIndoors and IsIndoors()) or (IsInInstance and IsInInstance()) then return end
+    if kind == lastAlertKind then return end
+    if (i or 0) < 0.45 and kind ~= "storm" then return end          -- only for proper weather, not a light drizzle
+    if InCombatLockdown and InCombatLockdown() then return end
+    if banner:IsShown() then return end
+    if GetTime() - lastAlertAt < 120 then return end                  -- at most one alert every 2 minutes
+    lastAlertKind, lastAlertAt = kind, GetTime()
+    ShowWeatherAlert(kind, label, i)
+end
+C_Timer.NewTicker(5, WeatherAlertCheck)
+
+-- Called on WEATHER_CHANGED: update the weather line and the weather particles in place.
+local function RefreshLiveWeather()
+    if not (shown and banner:IsShown() and not shown.preview and state ~= "OUT") then return end
+    line2:SetText(WeatherLine(shown.zoneName, shown.lore, false, shown.dot))
+    if not mood.outdoor then return end
+    local kind, _, _, i = GetLiveWeather()
+    ApplyWeatherOverlay(kind, i or 0)
+end
+
+local tourTicker, tourIdx = nil, 0
+-- every place that has painted art, alphabetically
+function ns.ArtPlaces()
+    local list, seen = {}, {}
+    for _, src in ipairs({ ORDER, EXTRA_ORDER }) do
+        for _, n in ipairs(src) do
+            local lk = LOOKS[NormalizeZone(n)]
+            if lk and lk.art and ns.ART and ns.ART[lk.art] and not seen[n] then
+                seen[n] = true; list[#list + 1] = n
+            end
+        end
+    end
+    table.sort(list)
+    return list
+end
+
+local function ToggleTour(which)
+    if which == "" then which = nil end
+    if tourTicker then
+        local prev = ns.tourKind
+        tourTicker:Cancel()
+        tourTicker = nil
+        ns.tourKind, ns.tourText = nil, nil
+        if ns.RefreshOptions then ns.RefreshOptions() end
+        if which == nil or which == "stop" or which == prev then return end
+    elseif which == "stop" then
+        return
+    end
+    local list, label, every = ORDER, "zones", 7
+    if which == "art" then
+        list, label, every = ns.ArtPlaces(), "places with painted art", 10
+    elseif which == "all" then
+        list = {}
+        for _, n in ipairs(ORDER) do list[#list + 1] = n end
+        for _, n in ipairs(EXTRA_ORDER) do list[#list + 1] = n end
+        label = "zones, districts, towns, dungeons, raids and battlegrounds"
+    elseif which == "places" then
+        list, label = EXTRA_ORDER, "districts, towns, dungeons, raids and battlegrounds"
+    end
+    tourIdx = 0
+    ns.tourKind = which or "zones"
+    local function Step()
+        tourIdx = tourIdx % #list + 1
+        ns.tourText = tourIdx .. " / " .. #list .. ":  " .. list[tourIdx]
+        if ns.RefreshOptions then ns.RefreshOptions() end
+        TriggerZoneBanner(true, list[tourIdx])
+    end
+    Step()
+    tourTicker = C_Timer.NewTicker(every, Step)
+    print("|cffffd100ZoneTitleBanner:|r Touring " .. #list .. " " .. label .. ", " .. every .. "s each. Stop it from the minimap menu.")
+end
+
+local function ApplyPosition()
+    local y = (ZoneTitleBannerDB and ZoneTitleBannerDB.yOffset) or DEFAULT_Y
+    banner:ClearAllPoints()
+    banner:SetPoint("TOP", UIParent, "TOP", 0, y)
+end
+local function ApplyScale()
+    banner:SetScale((ZoneTitleBannerDB and ZoneTitleBannerDB.scale) or 1)
+end
+
+-- === MINIMAP BUTTON =====================================================
+local mmBtn = CreateFrame("Button", "ZoneTitleBanner_MinimapBtn", Minimap)
+mmBtn:SetSize(31, 31)
+mmBtn:SetFrameStrata("MEDIUM")
+mmBtn:SetFrameLevel(8)
+mmBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+mmBtn:RegisterForDrag("LeftButton")
+mmBtn:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+
+local mmBg = mmBtn:CreateTexture(nil, "BACKGROUND")
+mmBg:SetSize(22, 22)
+mmBg:SetPoint("CENTER")
+mmBg:SetTexture("Interface\\Minimap\\UI-Minimap-Background")
+mmBg:SetVertexColor(0.08, 0.07, 0.10, 1)
+
+local mmIcon = Tex(mmBtn, "ARTWORK", 0, "emblem_shield")
+mmIcon:SetSize(18, 18)
+mmIcon:SetPoint("CENTER")
+mmIcon:SetVertexColor(1.0, 0.84, 0.36, 1)
+
+local mmOverlay = mmBtn:CreateTexture(nil, "OVERLAY")
+mmOverlay:SetSize(53, 53)
+mmOverlay:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
+mmOverlay:SetPoint("TOPLEFT", mmBtn, "TOPLEFT", 0, 0)
+
+local function UpdateMinimapBtnPosition()
+    local angle = (ZoneTitleBannerDB and ZoneTitleBannerDB.mmAngle) or 215
+    local rad = math.rad(angle)
+    mmBtn:ClearAllPoints()
+    mmBtn:SetPoint("CENTER", Minimap, "CENTER", math.cos(rad) * 80, math.sin(rad) * 80)
+end
+
+mmBtn:SetScript("OnDragStart", function(self)
+    self:SetScript("OnUpdate", function()
+        local mx, my = Minimap:GetCenter()
+        local cx, cy = GetCursorPosition()
+        local scale = Minimap:GetEffectiveScale()
+        cx, cy = cx / scale, cy / scale
+        ZoneTitleBannerDB = ZoneTitleBannerDB or {}
+        ZoneTitleBannerDB.mmAngle = math.deg(math.atan2(cy - my, cx - mx))
+        UpdateMinimapBtnPosition()
+    end)
+end)
+mmBtn:SetScript("OnDragStop", function(self) self:SetScript("OnUpdate", nil) end)
+mmBtn:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    GameTooltip:AddLine("ZoneTitleBanner", 1.0, 0.82, 0.25)
+    GameTooltip:AddLine("Left-Click: Show this zone's banner", 0.9, 0.9, 0.9)
+    GameTooltip:AddLine("Right-Click: Options & testing", 0.7, 0.85, 1.0)
+    GameTooltip:AddLine("Drag: Move around the minimap", 0.6, 0.6, 0.6)
+    GameTooltip:Show()
+end)
+mmBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+local function PrintZoneBannerCommands()
+    print("|cffffd100=== ZoneTitleBanner — Commands ===|r")
+    print("  |cffffd100/zonebanner test|r — Show the banner for where you are.")
+    print("  |cffffd100/zonebanner preview <zone>|r — Show any zone's banner, e.g. /zonebanner preview dalaran")
+    print("  |cffffd100/zonebanner tour|r — Play every zone's banner in turn (again to stop).")
+    print("  |cffffd100/zonebanner tour places|r — Tour districts, towns, dungeons, raids and battlegrounds.  |cffffd100tour all|r — everything.")
+    print("  |cffffd100/zonebanner font <name>|r — Title font: morpheus, friz, skurri or arial.")
+    print("  |cffffd100/zonebanner time <seconds>|r — How long the banner stays (Current: " .. GetHoldDuration() .. "s).")
+    print("  |cffffd100/zonebanner toggle|r — Turn automatic banners on or off.")
+    print("  |cffffd100/zonebanner pos <yOffset>|r — Move it up or down (Default: " .. DEFAULT_Y .. ").")
+    print("  |cffffd100/zonebanner scale <0.5-2.0>|r — Resize it (Current: " .. ((ZoneTitleBannerDB and ZoneTitleBannerDB.scale) or 1) .. ").")
+    print("  |cffffd100/zonebanner music|r — Your own sandstorm music for Tanaris (test, stop, time, on/off).")
+    print("  |cffffd100/zonebanner preview <zone> night sand|r — Preview with a time of day and/or weather.")
+    print("  |cffffd100/zonebanner alert sand|r — Preview a weather alert.  |cffffd100alerts on/off|r, |cffffd100daynight on/off|r — toggles.")
+    print("  |cffffd100/zonebanner weather|r — Show what the live weather API is reporting.")
+    print("  |cffffd100/zonebanner reset|r — Reset position, size, time and the minimap button.")
+end
+
+mmBtn:SetScript("OnClick", function(_, button)
+    if button == "RightButton" then
+        if ns.ToggleOptions then ns.ToggleOptions() else PrintZoneBannerCommands() end
+    else
+        TriggerZoneBanner(true)
+    end
+end)
+
+-- === EVENTS =============================================================
+f:SetScript("OnEvent", function(_, event)
+    if event == "PLAYER_ENTERING_WORLD" then
+        ZoneTitleBannerDB = ZoneTitleBannerDB or {}
+        if (ZoneTitleBannerDB.layout or 0) < 3 then
+            -- The borderless banner sits differently, so drop the old box-era position once.
+            ZoneTitleBannerDB.yOffset = nil
+            ZoneTitleBannerDB.layout = 3
+        end
+        ApplyPosition()
+        ApplyScale()
+        ApplyTitleFont()
+        UpdateMinimapBtnPosition()
+        C_Timer.After(1.5, function()
+            lastShownTitle = ""
+            TriggerZoneBanner(false)
+            MusicCheck()
+        end)
+    elseif event == "WEATHER_CHANGED" then
+        RefreshLiveWeather()
+        MusicCheck()
+        WeatherAlertCheck()
+    else
+        TriggerZoneBanner(false)
+        MusicCheck()
+    end
+end)
+
+-- === SLASH COMMANDS =====================================================
+SLASH_ZONEBANNER1 = "/zonebanner"
+SlashCmdList["ZONEBANNER"] = function(msg)
+    local raw = strtrim(msg or "")
+    local cmd, arg = strsplit(" ", raw, 2)
+    cmd = string.lower(cmd or "")
+    arg = strtrim(arg or "")
+    ZoneTitleBannerDB = ZoneTitleBannerDB or {}
+
+    if cmd == "test" then
+        TriggerZoneBanner(true)
+    elseif cmd == "preview" then
+        if arg == "" then
+            print("|cffffd100ZoneTitleBanner:|r Usage: |cffffffff/zonebanner preview <zone> [dawn/day/dusk/night] [rain/storm/snow/sand/fog]|r")
+            print("   e.g. /zonebanner preview tanaris night sand")
+        else
+            local PHASES = { dawn = true, day = true, dusk = true, night = true }
+            local KINDS = { rain = true, storm = true, snow = true, sand = true, fog = true }
+            local words = {}
+            for w in string.gmatch(arg, "%S+") do words[#words + 1] = w end
+            local phaseOv, kindOv
+            while #words > 1 do
+                local w = string.lower(words[#words])
+                if PHASES[w] and not phaseOv then phaseOv = w
+                elseif KINDS[w] and not kindOv then kindOv = w
+                else break end
+                table.remove(words)
+            end
+            TriggerZoneBanner(true, table.concat(words, " "), phaseOv, kindOv)
+        end
+    elseif cmd == "alert" then
+        local k = string.lower(arg)
+        if ns.ALERT_LOOKS[k] then
+            ShowWeatherAlert(k, nil, 0.9)
+        else
+            print("|cffffd100ZoneTitleBanner:|r Usage: |cffffffff/zonebanner alert <rain/storm/snow/sand/fog>|r — preview a weather alert")
+        end
+    elseif cmd == "alerts" then
+        ZoneTitleBannerDB.noAlerts = (string.lower(arg) == "off")
+        print("|cffffd100ZoneTitleBanner:|r Weather alerts " .. (ZoneTitleBannerDB.noAlerts and "|cffff5555OFF|r." or "|cff55ff77ON|r."))
+    elseif cmd == "daynight" then
+        ZoneTitleBannerDB.noDayNight = (string.lower(arg) == "off")
+        print("|cffffd100ZoneTitleBanner:|r Day/night colours " .. (ZoneTitleBannerDB.noDayNight and "|cffff5555OFF|r." or "|cff55ff77ON|r."))
+    elseif cmd == "tour" then
+        ToggleTour(string.lower(arg))
+    elseif cmd == "font" then
+        local key = string.lower(arg)
+        if ns.TITLE_FONTS[key] then
+            ZoneTitleBannerDB.font = key
+            ApplyTitleFont()
+            TriggerZoneBanner(true)
+            print("|cffffd100ZoneTitleBanner:|r Title font set to |cffffffff" .. key .. "|r.")
+        else
+            print("|cffffd100ZoneTitleBanner:|r Usage: |cffffffff/zonebanner font <morpheus||friz||skurri||arial>|r (Current: " .. (ZoneTitleBannerDB.font or "morpheus") .. ")")
+        end
+    elseif cmd == "time" then
+        local sec = tonumber(arg)
+        if sec and sec >= 1.0 and sec <= 15.0 then
+            ZoneTitleBannerDB.holdDuration = sec
+            print("|cffffd100ZoneTitleBanner:|r Hold duration set to |cffffffff" .. sec .. "s|r.")
+        else
+            print("|cffffd100ZoneTitleBanner:|r Usage: |cffffffff/zonebanner time <1.0 - 15.0>|r")
+        end
+    elseif cmd == "toggle" then
+        ZoneTitleBannerDB.disabled = not ZoneTitleBannerDB.disabled
+        print("|cffffd100ZoneTitleBanner:|r Automatic zone banners " .. (ZoneTitleBannerDB.disabled and "|cffff5555DISABLED|r." or "|cff55ff77ENABLED|r."))
+    elseif cmd == "pos" then
+        local y = tonumber(arg)
+        if y then
+            ZoneTitleBannerDB.yOffset = y
+            ApplyPosition()
+            TriggerZoneBanner(true)
+            print("|cffffd100ZoneTitleBanner:|r Vertical offset set to |cffffffff" .. y .. "|r.")
+        else
+            print("|cffffd100ZoneTitleBanner:|r Usage: |cffffffff/zonebanner pos <0 to -400>|r")
+        end
+    elseif cmd == "scale" then
+        local s = tonumber(arg)
+        if s and s >= 0.5 and s <= 2.0 then
+            ZoneTitleBannerDB.scale = s
+            ApplyScale()
+            TriggerZoneBanner(true)
+            print("|cffffd100ZoneTitleBanner:|r Scale set to |cffffffff" .. s .. "|r.")
+        else
+            print("|cffffd100ZoneTitleBanner:|r Usage: |cffffffff/zonebanner scale <0.5 - 2.0>|r")
+        end
+    elseif cmd == "music" then
+        local sub, val = strsplit(" ", arg, 2)
+        sub = string.lower(sub or "")
+        local ms = MusicSettings()
+        if sub == "test" then
+            StartCustomMusic(MUSIC_TRIGGERS[1])
+        elseif sub == "stop" then
+            StopCustomMusic()
+            print("|cffffd100ZoneTitleBanner:|r Music stopped.")
+        elseif sub == "time" then
+            local sec = tonumber(val)
+            if sec and sec >= 0 and sec <= 3600 then
+                ms.duration = sec
+                print("|cffffd100ZoneTitleBanner:|r Music plays for |cffffffff" .. (sec == 0 and "the whole visit" or (sec .. "s")) .. "|r.")
+            else
+                print("|cffffd100ZoneTitleBanner:|r Usage: |cffffffff/zonebanner music time <seconds>|r (0 = until you leave the zone)")
+            end
+        elseif sub == "off" or sub == "on" then
+            ms.disabled = (sub == "off")
+            if ms.disabled then StopCustomMusic() end
+            print("|cffffd100ZoneTitleBanner:|r Custom music " .. (ms.disabled and "|cffff5555OFF|r." or "|cff55ff77ON|r."))
+        else
+            local t = MUSIC_TRIGGERS[1]
+            local d = ms.duration or t.duration
+            print("|cffffd100ZoneTitleBanner:|r Custom music is " .. (ms.disabled and "|cffff5555OFF|r" or "|cff55ff77ON|r") .. ": " .. t.file .. " in " .. t.zone .. " during a sandstorm, for " .. (d == 0 and "the whole visit" or (d .. "s")) .. ".")
+            print("   /zonebanner music test — play it now")
+            print("   /zonebanner music stop — stop it")
+            print("   /zonebanner music time <seconds> — how long it plays (0 = until you leave)")
+            print("   /zonebanner music on || off — enable or disable")
+        end
+    elseif cmd == "weather" then
+        if not (C_Weather and C_Weather.GetCurrentWeather) then
+            print("|cffffd100ZoneTitleBanner:|r C_Weather isn't available on this client; using zone atmosphere text.")
+        else
+            local ok, a, b, c = pcall(C_Weather.GetCurrentWeather)
+            print("|cffffd100ZoneTitleBanner:|r Raw C_Weather.GetCurrentWeather() ->", ok and "" or "ERROR", tostring(a), tostring(b), tostring(c))
+            if ok and type(a) == "table" then
+                for k, v in pairs(a) do print("   ", tostring(k), "=", tostring(v)) end
+            end
+            local kind, label = GetLiveWeather()
+            print("   Interpreted as:", tostring(kind), tostring(label))
+        end
+    elseif cmd == "reset" then
+        ZoneTitleBannerDB.holdDuration = 4.4
+        ZoneTitleBannerDB.yOffset = nil
+        ZoneTitleBannerDB.scale = 1
+        ZoneTitleBannerDB.disabled = false
+        ZoneTitleBannerDB.mmAngle = 215
+        ApplyPosition()
+        ApplyScale()
+        UpdateMinimapBtnPosition()
+        print("|cffffd100ZoneTitleBanner:|r Reset position, size, time and minimap button.")
+    else
+        PrintZoneBannerCommands()
+    end
+end
+
+-- === OPTIONS WINDOW (right-click the minimap button) =====================
+do  -- self-contained: its locals don't count toward the main chunk's limit
+local W_OPT, ROWS = 330, 9
+local opt = CreateFrame("Frame", "ZoneTitleBannerOptions", UIParent)
+opt:SetSize(W_OPT, 640)
+opt:SetPoint("CENTER", UIParent, "CENTER", 260, 0)
+opt:SetFrameStrata("DIALOG")
+opt:SetMovable(true); opt:EnableMouse(true); opt:SetClampedToScreen(true)
+opt:RegisterForDrag("LeftButton")
+opt:SetScript("OnDragStart", opt.StartMoving)
+opt:SetScript("OnDragStop", opt.StopMovingOrSizing)
+opt:Hide()
+tinsert(UISpecialFrames, "ZoneTitleBannerOptions")   -- Escape closes it
+
+local bg = opt:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0.04, 0.035, 0.05, 0.92)
+for _, e in ipairs({ { "TOPLEFT", "TOPRIGHT", nil, 1 }, { "BOTTOMLEFT", "BOTTOMRIGHT", nil, 1 }, { "TOPLEFT", "BOTTOMLEFT", 1 }, { "TOPRIGHT", "BOTTOMRIGHT", 1 } }) do
+    local l = opt:CreateTexture(nil, "BORDER")
+    l:SetColorTexture(0.85, 0.68, 0.3, 0.8)
+    l:SetPoint(e[1]); l:SetPoint(e[2])
+    if e[3] then l:SetWidth(1) else l:SetHeight(1) end
+end
+
+local function Label(text, y, size, r, g, b)
+    local fs = opt:CreateFontString(nil, "OVERLAY")
+    fs:SetFont(BODY_FONT, size or 11, "")
+    fs:SetPoint("TOPLEFT", opt, "TOPLEFT", 14, y)
+    fs:SetTextColor(r or 1, g or 0.82, b or 0.3)
+    fs:SetText(text)
+    return fs
+end
+local function Button(text, x, y, w, onClick)
+    local b = CreateFrame("Button", nil, opt, "UIPanelButtonTemplate")
+    b:SetSize(w, 22)
+    b:SetPoint("TOPLEFT", opt, "TOPLEFT", x, y)
+    b:SetText(text)
+    b:SetScript("OnClick", onClick)
+    return b
+end
+
+local title = opt:CreateFontString(nil, "OVERLAY")
+title:SetFont(TITLE_FONT, 18, "")
+title:SetPoint("TOP", opt, "TOP", 0, -10)
+title:SetTextColor(1, 0.85, 0.4)
+title:SetText("ZoneTitleBanner")
+local close = CreateFrame("Button", nil, opt, "UIPanelCloseButton")
+close:SetPoint("TOPRIGHT", opt, "TOPRIGHT", 2, 2)
+
+-- what the preview buttons show: a chosen place (nil = where you are), a time of day, a weather
+local sel = { place = nil, phase = nil, kind = nil }
+local function Preview()
+    TriggerZoneBanner(true, sel.place, sel.phase, sel.kind)
+end
+
+-- --- Testing ---------------------------------------------------------
+Label("TEST", -40, 12)
+local tourArt, tourZones, tourPlaces
+Button("Show where I am", 14, -58, 148, function() sel.place = nil; Preview() end)
+tourArt = Button("Tour all painted art", 168, -58, 148, function()
+    ToggleTour(ns.tourKind == "art" and "stop" or "art")
+end)
+tourZones = Button("Tour all zones", 14, -84, 148, function()
+    ToggleTour(ns.tourKind == "zones" and "stop" or "zones")
+end)
+tourPlaces = Button("Tour towns & places", 168, -84, 148, function()
+    ToggleTour(ns.tourKind == "places" and "stop" or "places")
+end)
+local tourInfo = Label("", -112, 10, 0.75, 0.85, 1)
+
+-- the list of every place with painted art; click one to preview it
+Label("PAINTED ART  (click to preview)", -130, 11)
+local listBg = opt:CreateTexture(nil, "ARTWORK")
+listBg:SetColorTexture(1, 1, 1, 0.04)
+listBg:SetPoint("TOPLEFT", opt, "TOPLEFT", 14, -146)
+listBg:SetSize(W_OPT - 28, ROWS * 18 + 4)
+local artList, offset, rows = {}, 0, {}
+local RefreshList
+for i = 1, ROWS do
+    local r = CreateFrame("Button", nil, opt)
+    r:SetSize(W_OPT - 36, 18)
+    r:SetPoint("TOPLEFT", opt, "TOPLEFT", 18, -148 - (i - 1) * 18)
+    r.text = r:CreateFontString(nil, "OVERLAY")
+    r.text:SetFont(BODY_FONT, 11, "")
+    r.text:SetPoint("LEFT")
+    r.text:SetJustifyH("LEFT")
+    local hl = r:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 0.85, 0.4, 0.15)
+    r:SetScript("OnClick", function(self)
+        if self.place then
+            sel.place = self.place
+            if ns.tourKind then ToggleTour("stop") end
+            Preview()
+            RefreshList()
+        end
+    end)
+    rows[i] = r
+end
+local scrollHint = Label("", -148 - ROWS * 18 - 4, 9, 0.6, 0.6, 0.6)
+RefreshList = function()
+    for i, r in ipairs(rows) do
+        local n = artList[offset + i]
+        r.place = n
+        r.text:SetText(n or "")
+        if n and n == sel.place then r.text:SetTextColor(1, 0.85, 0.4) else r.text:SetTextColor(0.9, 0.9, 0.9) end
+    end
+    scrollHint:SetText(#artList .. " places  -  scroll with the mouse wheel  (" .. (offset + 1) .. "-" .. math.min(offset + ROWS, #artList) .. ")")
+end
+opt:EnableMouseWheel(true)
+opt:SetScript("OnMouseWheel", function(_, delta)
+    offset = math.max(0, math.min(#artList - ROWS, offset - delta * 3))
+    RefreshList()
+end)
+
+-- time of day and weather for the preview
+local y0 = -148 - ROWS * 18 - 22
+Label("TIME OF DAY", y0, 11)
+local phaseBtns, kindBtns = {}, {}
+for i, ph in ipairs({ "auto", "dawn", "day", "dusk", "night" }) do
+    phaseBtns[ph] = Button(ph:gsub("^%l", string.upper), 14 + (i - 1) * 61, y0 - 16, 58, function()
+        sel.phase = (ph ~= "auto") and ph or nil
+        Preview(); ns.RefreshOptions()
+    end)
+end
+Label("WEATHER", y0 - 44, 11)
+for i, kd in ipairs({ "clear", "rain", "storm", "snow", "sand", "fog" }) do
+    kindBtns[kd] = Button(kd:gsub("^%l", string.upper), 14 + (i - 1) * 51, y0 - 60, 49, function()
+        sel.kind = (kd ~= "clear") and kd or nil
+        Preview(); ns.RefreshOptions()
+    end)
+end
+Button("Show a weather alert", 14, y0 - 86, 148, function()
+    local k = sel.kind or "rain"
+    if ns.ALERT_LOOKS[k] then ShowWeatherAlert(k, nil, 0.9) end
+end)
+Button("Replay preview", 168, y0 - 86, 148, function() Preview() end)
+
+-- --- Settings --------------------------------------------------------
+local y1 = y0 - 120
+Label("SETTINGS", y1, 12)
+local function DB() ZoneTitleBannerDB = ZoneTitleBannerDB or {}; return ZoneTitleBannerDB end
+local autoB, dnB, alertB, musicB, fontB, holdT, sizeT
+autoB = Button("", 14, y1 - 18, 148, function() DB().disabled = not DB().disabled; ns.RefreshOptions() end)
+dnB = Button("", 168, y1 - 18, 148, function() DB().noDayNight = not DB().noDayNight; Preview(); ns.RefreshOptions() end)
+alertB = Button("", 14, y1 - 44, 148, function() DB().noAlerts = not DB().noAlerts; ns.RefreshOptions() end)
+musicB = Button("", 168, y1 - 44, 148, function()
+    local ms = MusicSettings(); ms.disabled = not ms.disabled
+    if ms.disabled then StopCustomMusic() end
+    ns.RefreshOptions()
+end)
+Button("Play Tanaris music", 14, y1 - 70, 148, function() StartCustomMusic(MUSIC_TRIGGERS[1]) end)
+Button("Stop music", 168, y1 - 70, 148, function() StopCustomMusic() end)
+local FONTS = { "morpheus", "friz", "skurri", "arial" }
+fontB = Button("", 14, y1 - 96, 302, function()
+    local cur = DB().font or "morpheus"
+    local nxt = FONTS[1]
+    for i, k in ipairs(FONTS) do if k == cur then nxt = FONTS[i % #FONTS + 1] end end
+    DB().font = nxt; ApplyTitleFont(); Preview(); ns.RefreshOptions()
+end)
+local camB, wingB
+camB = Button("", 14, y1 - 122, 148, function() DB().noCamera = not DB().noCamera; Preview(); ns.RefreshOptions() end)
+wingB = Button("", 168, y1 - 122, 148, function() DB().noWings = not DB().noWings; Preview(); ns.RefreshOptions() end)
+holdT = Label("", y1 - 154, 11, 0.9, 0.9, 0.9)
+Button("-", 200, y1 - 150, 26, function() DB().holdDuration = math.max(1, (GetHoldDuration() * 10 - 5) / 10); ns.RefreshOptions() end)
+Button("+", 230, y1 - 150, 26, function() DB().holdDuration = math.min(15, (GetHoldDuration() * 10 + 5) / 10); ns.RefreshOptions() end)
+sizeT = Label("", y1 - 180, 11, 0.9, 0.9, 0.9)
+Button("-", 200, y1 - 176, 26, function() DB().scale = math.max(0.5, ((DB().scale or 1) * 10 - 1) / 10); ApplyScale(); Preview(); ns.RefreshOptions() end)
+Button("+", 230, y1 - 176, 26, function() DB().scale = math.min(2, ((DB().scale or 1) * 10 + 1) / 10); ApplyScale(); Preview(); ns.RefreshOptions() end)
+local artT = Label("", y1 - 206, 11, 0.9, 0.9, 0.9)
+Button("-", 200, y1 - 202, 26, function() DB().artScale = math.max(0.3, ((DB().artScale or 0.62) * 100 - 6) / 100); Preview(); ns.RefreshOptions() end)
+Button("+", 230, y1 - 202, 26, function() DB().artScale = math.min(1.2, ((DB().artScale or 0.62) * 100 + 6) / 100); Preview(); ns.RefreshOptions() end)
+ns.artT = artT
+Label("Height on screen", y1 - 232, 11, 0.9, 0.9, 0.9)
+Button("Up", 200, y1 - 228, 50, function() DB().yOffset = math.min(0, ((DB().yOffset or DEFAULT_Y) + 20)); ApplyPosition(); Preview() end)
+Button("Down", 254, y1 - 228, 50, function() DB().yOffset = math.max(-500, ((DB().yOffset or DEFAULT_Y) - 20)); ApplyPosition(); Preview() end)
+Button("Reset all settings", 14, y1 - 258, 302, function()
+    local db = DB()
+    db.holdDuration, db.yOffset, db.scale, db.disabled, db.mmAngle = 4.4, nil, 1, false, 215
+    db.noDayNight, db.noAlerts, db.font, db.artScale, db.noCamera, db.noWings = nil, nil, nil, nil, nil, nil
+    ApplyPosition(); ApplyScale(); ApplyTitleFont(); UpdateMinimapBtnPosition()
+    ns.RefreshOptions()
+end)
+opt:SetHeight(-(y1 - 258) + 34)
+
+local function OnOff(b, label, on)
+    b:SetText(label .. ":  " .. (on and "|cff55ff77ON|r" or "|cffff5555OFF|r"))
+end
+function ns.RefreshOptions()
+    if not opt:IsShown() then return end
+    local db = DB()
+    tourArt:SetText(ns.tourKind == "art" and "|cffff8866Stop the art tour|r" or ("Tour all painted art (" .. #artList .. ")"))
+    tourZones:SetText(ns.tourKind == "zones" and "|cffff8866Stop zone tour|r" or "Tour all zones")
+    tourPlaces:SetText(ns.tourKind == "places" and "|cffff8866Stop places tour|r" or "Tour towns & places")
+    tourInfo:SetText(ns.tourText and ("Now showing  " .. ns.tourText) or ("Preview: " .. (sel.place or "where you are")))
+    for ph, b in pairs(phaseBtns) do
+        b:SetText(((sel.phase or "auto") == ph and "|cffffd100" or "") .. ph:gsub("^%l", string.upper))
+    end
+    for kd, b in pairs(kindBtns) do
+        b:SetText(((sel.kind or "clear") == kd and "|cffffd100" or "") .. kd:gsub("^%l", string.upper))
+    end
+    OnOff(autoB, "Auto banners", not db.disabled)
+    OnOff(dnB, "Day / night", not db.noDayNight)
+    OnOff(alertB, "Weather alerts", not db.noAlerts)
+    OnOff(musicB, "Tanaris music", not MusicSettings().disabled)
+    OnOff(camB, "Camera drift", not db.noCamera)
+    OnOff(wingB, "Wide wings", not db.noWings)
+    fontB:SetText("Title font:  " .. (db.font or "morpheus") .. "   (click to change)")
+    holdT:SetText(string.format("Banner stays for  %.1fs", GetHoldDuration()))
+    sizeT:SetText(string.format("Banner size  %.1fx", db.scale or 1))
+    ns.artT:SetText(string.format("Art size  %d%%", math.floor((db.artScale or 0.62) * 100 + 0.5)))
+    RefreshList()
+end
+
+function ns.ToggleOptions()
+    if opt:IsShown() then opt:Hide(); return end
+    artList = ns.ArtPlaces()
+    offset = math.max(0, math.min(offset, #artList - ROWS))
+    opt:Show()
+    ns.RefreshOptions()
+end
+end
