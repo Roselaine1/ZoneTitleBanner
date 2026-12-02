@@ -4,3 +4,4 @@ Thumbs.db
 music/*.mp3
 music/*.ogg
 music/*.wav
+__pycache__/

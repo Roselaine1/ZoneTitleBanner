@@ -42,7 +42,7 @@ Capitals first. Every visit there shows off the art.
 - [x] Karazhan / Deadwind Pass (`karazhan_tower.png`), done in 4.8 (`wide_karazhan.png`)
 - [x] Gadgetzan / Tanaris (`gadgetzan.png`), done in 4.8 (`wide_gadgetzan.png`)
 - [ ] Caverns of Time (`caverns_hourglass.png`)
-- [ ] Plaguelands, Stratholme, Scholomance (`plague_skull.png`)
+- [ ] Stratholme, Scholomance (`plague_skull.png`); both Plaguelands got their own paintings in 4.11
 - [ ] Dalaran (`dalaran_crystal.png`)
 - [ ] Forge: smithies and mines (`forge.png`)
 - [ ] Alliance towns (`place_alli.png`)
@@ -50,12 +50,12 @@ Capitals first. Every visit there shows off the art.
 - [ ] Night elf towns (`place_nelf_town.png`)
 - [ ] Alliance inns (`place_inn.png`)
 - [x] Forest: replaced in 4.9 by seven zone paintings (`wide_elwynn`, `wide_hillsbrad`, `wide_feralas`, `wide_ashenvale`, `wide_teldrassil`, `wide_darkshore`, `wide_moonglade`)
-- [ ] Snowy peaks: Dun Morogh, Winterspring, Alterac (`scene_snow.png`)
-- [ ] Plains: Barrens, Mulgore, Westfall, Arathi, Loch Modan (`scene_plains.png`)
-- [ ] Swamp: Swamp of Sorrows, Dustwallow, Wetlands (`scene_swamp.png`)
-- [ ] Jungle: Stranglethorn, Un'Goro (`scene_jungle.png`)
-- [ ] Volcanic: Searing Gorge, Burning Steppes (`scene_volcano.png`)
-- [ ] Haunted: Duskwood, Tirisfal, Silverpine (`scene_haunted.png`)
+- [ ] Snowy peaks: now only Winterspring (Dun Morogh and Alterac have their own in 4.11)
+- [ ] Plains: now only Mulgore (Barrens, Westfall, Arathi, Loch Modan have their own in 4.11)
+- [ ] Swamp: now only Dustwallow (Swamp of Sorrows and Wetlands have their own in 4.11)
+- [ ] Jungle: now only Un'Goro (Stranglethorn has its own in 4.11)
+- [x] Volcanic: replaced in 4.11 by `wide_searinggorge`, `wide_burningsteppes`
+- [x] Haunted: replaced in 4.11 by `wide_duskwood`, `wide_tirisfal`, `wide_silverpine`
 - [ ] Fel: Felwood (`scene_fel.png`)
 - [ ] Coast: Booty Bay, Ratchet, Menethil, Theramore (`scene_coast.png`)
 
