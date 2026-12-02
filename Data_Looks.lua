@@ -235,7 +235,8 @@ ns.MINE_LOOK = { t = "#f0dcc0", c = "#d08a40", a = "#d8c0a0", p = "#c8a880", fx 
 
 -- Which places use painted, animated art instead of a line emblem
 ns.ART_ASSIGN = {
-    dalaran_crystal = { "Dalaran" },
+    dalaran = { "Dalaran" },
+    dalaran_city = { "City of Dalaran" },
     karazhan = { "Karazhan", "Deadwind Pass" },
     hourglass = { "Caverns of Time" },
     gadgetzan = { "Tanaris", "Gadgetzan", "Steamwheedle Port" },

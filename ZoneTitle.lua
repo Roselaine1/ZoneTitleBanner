@@ -2278,6 +2278,61 @@ ns.ART.zephras = {
     },
     textShade = 0.72,
 }
+ns.ART.dalaran = {
+    capital = true,
+    arrival = { 1036, 364, size = 1300, rgb = { 0.8, 0.55, 1 }, alpha = 0.8 },
+    kind = "scene", wide = true, size = 960, base = "art_dlW_base", glow = { 0.8, 0.65, 1, 0.07 },
+    flips = {
+        { "art_dlW_dome", loop = 4, alpha = 0.75 },
+        { "art_dlW_water", loop = 5, alpha = 0.8 },
+        { "art_dlW_mist", depth = "front", loop = 18, alpha = 0.6 },
+    },
+    lights = {
+        { 1036, 436, size = 900, rgb = { 0.8, 0.55, 1 }, alpha = 0.25, period = 3.5 },
+        { 1036, 160, size = 130, rgb = { 0.8, 0.55, 1 }, alpha = 0.5, period = 2.5 },
+        { 1047, 705, size = 500, rgb = { 0.8, 0.55, 1 }, alpha = 0.3, period = 3 },
+        { 1036, 815, size = 400, rgb = { 0.8, 0.55, 1 }, alpha = 0.18, period = 3 },
+    },
+    parts = {
+        { "mote", rate = 4, box = { 611, 291, 1455, 684 }, size = 11, rgb = { 0.8, 0.55, 1 }, alpha = 0.85, prefill = 10, wander = 26, rise = 22 },
+        { "firefly", rate = 1.5, box = { 509, 116, 1571, 684 }, size = 14, rgb = { 0.9, 0.75, 1 }, alpha = 0.7 },
+        { "bird", rate = 0.25, box = { 300, 100, 1750, 380 }, size = 26, rgb = { 0.08, 0.06, 0.1 }, alpha = 0.85 },
+        { "firefly", rate = 1, box = { 200, 650, 1850, 950 }, size = 18, rgb = { 0.85, 0.75, 1 }, alpha = 0.7, night = true, dayRate = 0, dayAlpha = 0 },
+    },
+    textShade = 0.72,
+}
+ns.ART.dalaran_city = {
+    capital = true,
+    arrival = { 1117, 604, size = 1200, rgb = { 0.8, 0.55, 1 }, alpha = 0.8 },
+    kind = "scene", wide = true, size = 960, base = "art_dlcW_base", glow = { 0.85, 0.7, 1, 0.06 },
+    flips = {
+        { "art_dlcW_runes", depth = "back", loop = 6, alpha = 0.8 },
+        { "art_dlcW_fountain", loop = 1.6, alpha = 0.9 },
+        { "art_dlcW_crystal", loop = 2.4, alpha = 0.9 },
+    },
+    lights = {
+        { 1117, 604, size = 260, rgb = { 0.8, 0.55, 1 }, alpha = 0.6, period = 2.4 },
+        { 1117, 436, size = 900, rgb = { 0.8, 0.55, 1 }, alpha = 0.15, period = 4 },
+        { 815, 633, size = 80, rgb = { 0.8, 0.55, 1 }, alpha = 0.55, period = 2.0 },
+        { 383, 611, size = 80, rgb = { 0.8, 0.55, 1 }, alpha = 0.55, period = 2.3 },
+        { 628, 640, size = 80, rgb = { 0.8, 0.55, 1 }, alpha = 0.55, period = 2.6 },
+        { 940, 662, size = 80, rgb = { 0.8, 0.55, 1 }, alpha = 0.55, period = 2.9 },
+        { 1248, 662, size = 80, rgb = { 0.8, 0.55, 1 }, alpha = 0.55, period = 3.2 },
+        { 1527, 662, size = 80, rgb = { 0.8, 0.55, 1 }, alpha = 0.55, period = 3.5 },
+        { 1639, 633, size = 80, rgb = { 0.8, 0.55, 1 }, alpha = 0.55, period = 3.8 },
+        { 768, 727, size = 50, rgb = { 0.9, 0.6, 1 }, alpha = 0.45, flicker = true },
+        { 858, 727, size = 50, rgb = { 0.9, 0.6, 1 }, alpha = 0.45, flicker = true },
+        { 1612, 713, size = 50, rgb = { 0.9, 0.6, 1 }, alpha = 0.45, flicker = true },
+        { 1676, 713, size = 50, rgb = { 0.9, 0.6, 1 }, alpha = 0.45, flicker = true },
+    },
+    parts = {
+        { "mote", rate = 4, box = { 300, 150, 1800, 950 }, size = 10, rgb = { 0.8, 0.55, 1 }, alpha = 0.8, prefill = 12, wander = 30, rise = 14 },
+        { "mote", rate = 3, box = { 1062, 553, 1178, 655 }, size = 11, rgb = { 0.9, 0.7, 1 }, alpha = 0.9, wander = 14, rise = 26 },
+        { "wisp", rate = 1, box = { 410, 720, 436, 735 }, size = 22, rgb = { 0.5, 1, 0.6 }, alpha = 0.45, wander = 10, rise = 26 },
+        { "mote", rate = 2, box = { 1018, 756, 1207, 815 }, size = 10, rgb = { 0.85, 0.95, 1 }, alpha = 0.6, wander = 20, rise = 18 },
+    },
+    textShade = 0.72,
+}
 ns.ART.badlands = {
     kind = "scene", wide = true, size = 960, base = "art_blW_base", glow = { 1, 0.55, 0.25, 0.06 },
     flips = { { "art_blW_dust", depth = "front", loop = 13, alpha = 0.75 } },

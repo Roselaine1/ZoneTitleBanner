@@ -43,7 +43,7 @@ Capitals first. Every visit there shows off the art.
 - [x] Gadgetzan / Tanaris (`gadgetzan.png`), done in 4.8 (`wide_gadgetzan.png`)
 - [ ] Caverns of Time (`caverns_hourglass.png`)
 - [ ] Stratholme, Scholomance (`plague_skull.png`); both Plaguelands got their own paintings in 4.11
-- [ ] Dalaran (`dalaran_crystal.png`)
+- [x] Dalaran: wide painting with the dome (4.17)
 - [ ] Forge: smithies and mines (`forge.png`)
 - [ ] Alliance towns (`place_alli.png`)
 - [ ] Horde towns (`place_horde.png`)
@@ -181,7 +181,7 @@ Each currently shows its zone's colours with no painting.
 
 ## 8. Forever-only instances (describe what each looks like first)
 
-- [ ] City of Dalaran
+- [x] City of Dalaran (4.17)
 - [ ] The Drowned City
 - [ ] Krol'dok Stronghold
 - [ ] Alcaz Prison

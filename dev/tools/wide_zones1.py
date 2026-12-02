@@ -49,9 +49,9 @@ def water_flip(t, a, path, region, rgb, hue=(170, 260), sat=0.1, seed=1, flow=0,
         else: v = ss(roll2(nz, f*C*2/32)*0.5 + roll2(nz, -f*C*2/32, C//2)*0.5, 0.62, 0.9) * wS
         fr.append(np.array(rgb) * v[..., None] * 0.85)
     atlas2(fr, path)
-def lava_flip(t, a, path, region, rgb=(1, 0.6, 0.2), seed=3, dirx=1, diry=0, hue=(-1, 50), lum=0.62):
+def lava_flip(t, a, path, region, rgb=(1, 0.6, 0.2), seed=3, dirx=1, diry=0, hue=(-1, 50), lum=0.62, sat=0.45):
     h = hsv(t)
-    m = (region & (h[..., 0] > hue[0]) & (h[..., 0] < hue[1]) & (h[..., 1] > 0.45) & (t.max(2) > lum)).astype(np.float32)
+    m = (region & (h[..., 0] > hue[0]) & (h[..., 0] < hue[1]) & (h[..., 1] > sat) & (t.max(2) > lum)).astype(np.float32)
     mS = small(cv2.GaussianBlur(m, (0, 0), 2.5) * a)
     nz = cv2.resize(pnoise(256, [(6, 1), (12, 0.6), (24, 0.3)], seed), (C*2, C))
     atlas2([np.array(rgb) * (ss(roll2(nz, dirx*f*C*2/32, diry*f*C/32), 0.45, 0.9) * mS * 0.9)[..., None] for f in range(32)], path)
