@@ -141,18 +141,18 @@ Each would replace its capital's painting inside that district.
 
 Each currently shows its zone's colours with no painting.
 
-- [ ] Ragefire Chasm: a fiery cave beneath Orgrimmar, lava pools and cultist candles
-- [ ] Wailing Caverns: lush glowing-green caves with waterfalls and huge ferns
-- [ ] The Deadmines: a pirate ship (the Defias juggernaut) docked in a huge underground cavern, mine carts and lanterns
-- [ ] Shadowfang Keep: a dark castle on a cliff under a full moon, wolf banners
-- [ ] Blackfathom Deeps: sunken night elf ruins in deep blue water, glowing statues
-- [ ] The Stockade: a grim stone prison corridor with barred cells and torches
-- [ ] Gnomeregan: a ruined gnomish city of pipes and gears, toxic green radiation glow
-- [ ] Razorfen Kraul: giant thorny bramble tunnels with quilboar totems
-- [ ] Scarlet Monastery: a crimson-bannered stone monastery with a chapel and graveyard
-- [ ] Razorfen Downs: bramble mounds under a grey sky, bones and undead lights
-- [ ] Uldaman: an ancient titan vault with huge stone doors and glowing runes
-- [ ] Zul'Farrak: a sandstone troll city with stepped pyramids and tiki idols in the desert
+- [x] Ragefire Chasm (4.19): a fiery cave beneath Orgrimmar, lava pools and cultist candles
+- [x] Wailing Caverns (4.19): lush glowing-green caves with waterfalls and huge ferns
+- [x] The Deadmines (4.19): a pirate ship (the Defias juggernaut) docked in a huge underground cavern, mine carts and lanterns
+- [x] Shadowfang Keep (4.19): a dark castle on a cliff under a full moon, wolf banners
+- [x] Blackfathom Deeps (4.19): sunken night elf ruins in deep blue water, glowing statues
+- [x] The Stockade (4.19): a grim stone prison corridor with barred cells and torches
+- [x] Gnomeregan (4.19): a ruined gnomish city of pipes and gears, toxic green radiation glow
+- [x] Razorfen Kraul (4.19): giant thorny bramble tunnels with quilboar totems
+- [x] Scarlet Monastery (4.19): a crimson-bannered stone monastery with a chapel and graveyard
+- [x] Razorfen Downs (4.19): bramble mounds under a grey sky, bones and undead lights
+- [x] Uldaman (4.19): an ancient titan vault with huge stone doors and glowing runes
+- [x] Zul'Farrak (4.19): a sandstone troll city with stepped pyramids and tiki idols in the desert
 - [ ] Maraudon: a crystal cavern with purple and green waterfalls and giant roots
 - [ ] Sunken Temple (Atal'Hakkar): a half-sunken troll temple in a misty swamp lake
 - [ ] Blackrock Depths: a vast dwarven fire city inside a mountain, lava rivers and an anvil throne

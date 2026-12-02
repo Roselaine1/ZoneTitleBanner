@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: ZoneTitleBanner
 ## Notes: Cinematic zone titles with animated painted art for zones, towns and capitals, live weather, day/night and your own zone music. Right-click the minimap button for options. For WoW: Forever.
-## Version: 4.18
+## Version: 4.19
 ## SavedVariables: ZoneTitleBannerDB
 
 Data_Lore.lua
