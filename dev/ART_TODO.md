@@ -50,14 +50,14 @@ Capitals first. Every visit there shows off the art.
 - [ ] Night elf towns (`place_nelf_town.png`)
 - [ ] Alliance inns (`place_inn.png`)
 - [x] Forest: replaced in 4.9 by seven zone paintings (`wide_elwynn`, `wide_hillsbrad`, `wide_feralas`, `wide_ashenvale`, `wide_teldrassil`, `wide_darkshore`, `wide_moonglade`)
-- [ ] Snowy peaks: now only Winterspring (Dun Morogh and Alterac have their own in 4.11)
-- [ ] Plains: now only Mulgore (Barrens, Westfall, Arathi, Loch Modan have their own in 4.11)
-- [ ] Swamp: now only Dustwallow (Swamp of Sorrows and Wetlands have their own in 4.11)
-- [ ] Jungle: now only Un'Goro (Stranglethorn has its own in 4.11)
+- [x] Snowy peaks: replaced by per-zone paintings (4.11, Winterspring 4.12)
+- [x] Plains: replaced by per-zone paintings (4.11, Mulgore 4.12)
+- [x] Swamp: replaced by per-zone paintings (4.11, Dustwallow 4.12)
+- [x] Jungle: replaced by per-zone paintings (4.11, Un'Goro 4.12)
 - [x] Volcanic: replaced in 4.11 by `wide_searinggorge`, `wide_burningsteppes`
 - [x] Haunted: replaced in 4.11 by `wide_duskwood`, `wide_tirisfal`, `wide_silverpine`
-- [ ] Fel: Felwood (`scene_fel.png`)
-- [ ] Coast: Booty Bay, Ratchet, Menethil, Theramore (`scene_coast.png`)
+- [x] Fel: replaced by `wide_felwood` (4.12)
+- [x] Coast: replaced by `wide_bootybay`, `wide_ratchet`, `wide_menethil`, `wide_theramore` (4.12)
 
 ## 2. Zones with no art yet (prompt A)
 
@@ -66,8 +66,8 @@ Capitals first. Every visit there shows off the art.
 - [x] **The Hinterlands** (done in 4.6, wide): lush green highland hills with crumbling troll ziggurats, a gryphon aerie tower on a crag, misty waterfall
 - [x] **Badlands** (done in 4.8, wide): cracked red desert mesas and enormous ancient dragon bones half-buried in dust, a lone dwarven dig-site scaffold, harsh sun
 - [x] **Blasted Lands** (done in 4.8, wide): the colossal Dark Portal, a towering ancient stone gateway glowing with swirling green energy, in a blood-red ash wasteland under a burning sky
-- [ ] **Stonetalon Mountains**: towering grey peaks with a giant ancient tree on the summit, and a scarred valley below with goblin logging machines and stumps
-- [ ] **Thousand Needles**: towering thin rock spires rising from a canyon floor, rope bridges and wooden platforms between the needle tops, golden haze
+- [x] **Stonetalon Mountains** (done in 4.12, wide): towering grey peaks with a giant ancient tree on the summit, and a scarred valley below with goblin logging machines and stumps
+- [x] **Thousand Needles** (done in 4.12, wide): towering thin rock spires rising from a canyon floor, rope bridges and wooden platforms between the needle tops, golden haze
 - [ ] **Desolace**: a bleak grey wasteland of cracked earth and giant bleached kodo skeletons, distant centaur tents and pale dust storms
 - [ ] **Azshara**: an autumn coast of red and gold trees around ruined elegant night elf marble columns, crashing turquoise sea
 - [ ] **Silithus**: an alien desert of hardened amber hives and jagged insect spires, a glowing scarab gong and swarming dust under a bruised violet sky
@@ -197,3 +197,7 @@ Each currently shows its zone's colours with no painting.
 ## Already done (for reference)
 
 Painted art in the addon now: the six capitals (with grand arrival); plague skull; forge and grand forge (13 smithy and mine spots); Dalaran crystal; Karazhan; Caverns of Time hourglass; Gadgetzan; and the general scenes forest, moonlit forest, snowy peaks, plains, swamp, jungle, volcanic, haunted, fel and coast; Alliance banner (9 towns), Horde banner (17 towns), night elf towns (10), Alliance inns (5).
+
+## Wide per-zone paintings (4.11 / 4.12)
+
+Done: every zone in dev/PROMPTS.md plus Mount Hyjal. Still to do: the Riverglades, Shen'dralas, Zephras Isle (prompts in dev/PROMPTS.md).

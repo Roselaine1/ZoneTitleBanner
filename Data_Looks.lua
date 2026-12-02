@@ -240,12 +240,6 @@ ns.ART_ASSIGN = {
     hourglass = { "Caverns of Time" },
     gadgetzan = { "Tanaris", "Gadgetzan", "Steamwheedle Port" },
     -- general scenes
-    snow_peaks = { "Winterspring" },
-    plains = { "Mulgore" },
-    swamp = { "Dustwallow Marsh" },
-    jungle = { "Un'Goro Crater" },
-    fel = { "Felwood" },
-    coast = { "Booty Bay", "Ratchet", "Menethil Harbor", "Theramore Isle" },
     alliance_banner = { "Goldshire", "Lakeshire", "Southshore", "Darkshire", "Sentinel Hill", "Thelsamar", "Kharanos", "Refuge Pointe", "Aerie Peak" },
     horde_banner = { "The Crossroads", "Tarren Mill", "The Sepulcher", "Brill", "Razor Hill", "Camp Taurajo", "Splintertree Post", "Hammerfall", "Kargath", "Stonard", "Grom\'gol Base Camp", "Freewind Post", "Camp Mojache", "Shadowprey Village", "Bloodvenom Post", "Sun Rock Retreat", "Bloodhoof Village" },
     stormwind = { "Stormwind City" },
@@ -278,6 +272,22 @@ ns.ART_ASSIGN = {
     westernplaguelands = { "Western Plaguelands" },
     easternplaguelands = { "Eastern Plaguelands" },
     barrens = { "The Barrens" },
+    mulgore = { "Mulgore" },
+    stonetalon = { "Stonetalon Mountains" },
+    thousandneedles = { "Thousand Needles" },
+    desolace = { "Desolace" },
+    dustwallow = { "Dustwallow Marsh" },
+    ungoro = { "Un'Goro Crater" },
+    felwood = { "Felwood" },
+    winterspring = { "Winterspring" },
+    azshara = { "Azshara" },
+    silithus = { "Silithus" },
+    darkspear = { "Darkspear Islands" },
+    bootybay = { "Booty Bay" },
+    ratchet = { "Ratchet" },
+    menethil = { "Menethil Harbor" },
+    theramore = { "Theramore Isle" },
+    hyjal = { "Mount Hyjal" },
     dark_portal = { "Blasted Lands" },
     orgrimmar = { "Orgrimmar" },
     thunderbluff = { "Thunder Bluff" },
@@ -293,11 +303,6 @@ ns.ART_ASSIGN = {
 
 -- per-zone colour for shared scene art, so the same painting feels different in each zone
 ns.ART_TINT = {
-    ["Winterspring"]        = { 0.92, 0.96, 1.0 },
-    ["Mulgore"]             = { 1.0, 0.95, 0.82 },
-    ["Dustwallow Marsh"]    = { 0.92, 0.95, 0.90 },
-    ["Un'Goro Crater"]      = { 0.95, 1.0, 0.85 },
-    ["Menethil Harbor"]     = { 0.88, 0.92, 1.0 },
     ["Auberdine"]           = { 0.80, 0.85, 1.0 },
 }
 

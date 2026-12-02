@@ -194,6 +194,34 @@ Style reference: `wide_darkshore.png`
 
 > Theramore Isle: a fortified human island city with tall white stone towers and blue roofs, a great stone harbour wall and docks, surrounded by the misty marsh sea, soft silver light breaking through clouds. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic, matching the reference image's style. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
 
-## Forever-only zones (describe them first)
+## Forever-only zones
 
-Mount Hyjal, Riverglades, Zephras Isle and Shen'dralas need a short description of what they look like in Forever before a prompt can be written.
+Written from the zones' lore and Blizzard's previews (I can't watch videos here), so tweak the details if something in game looks different.
+
+### Mount Hyjal
+Style reference: `wide_moonglade.png`
+
+```
+Mount Hyjal after the war against the Burning Legion: the colossal World Tree Nordrassil rising from the mountain summit into a twilight sky, its crown wreathed in mist, slopes of scorched black stumps and burned ground where fresh green saplings and glowing violet flowers are growing back, enormous ancient trees with purple-lit leaves beside a clear stream, a small night elf camp of curved moonstone arches and a glowing moonwell, soft silver moonlight and drifting violet motes. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic, matching the reference image's style. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
+```
+
+### The Riverglades
+Style reference: `wide_redridge.png`
+
+```
+The Riverglades: a wide frontier of winding blue rivers and green grassland under a big sky, a rugged human frontier keep of timber palisades and stone towers on a river bend, a long wooden bridge on an old trade road, reed beds and willows along the water, rust-red Redridge hills in the distance, warm golden afternoon light. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic, matching the reference image's style. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
+```
+
+### Shen'dralas
+Style reference: `wide_darkshore.png`
+
+```
+Shen'dralas: a murky still lake in a dark ancient forest, the ruins of an elegant Highborne night elf city half-sunk in the water, tall broken marble columns and arches with faded violet runes faintly glowing, a crumbling domed library on an island, mist on the water, torch-lit path along the shore, distant centaur hide tents on a hill, dim violet and teal dusk light. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic, matching the reference image's style. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
+```
+
+### Zephras Isle
+Style reference: `wide_hinterlands.png`
+
+```
+Zephras Isle: a floating island high in a sky of endless clouds, golden-autumn elven forest of tall slender trees in red and gold leaves, graceful white and gold high elf spires and small floating tower-castles drifting beside the island, tall stone anchor pylons with flickering pale-blue wind crystals, the island's rocky underside crumbling into the cloud sea below, swirling wind currents, warm sunset light. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic, matching the reference image's style. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
+```
