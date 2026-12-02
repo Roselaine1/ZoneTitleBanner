@@ -225,3 +225,19 @@ Style reference: `wide_hinterlands.png`
 ```
 Zephras Isle: a floating island high in a sky of endless clouds, golden-autumn elven forest of tall slender trees in red and gold leaves, graceful white and gold high elf spires and small floating tower-castles drifting beside the island, tall stone anchor pylons with flickering pale-blue wind crystals, the island's rocky underside crumbling into the cloud sea below, swirling wind currents, warm sunset light. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic, matching the reference image's style. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
 ```
+
+## Dalaran
+
+### Dalaran
+Style reference: `wide_stormwind.png`
+
+```
+Dalaran, the city of the Kirin Tor, seen from the shore of Lordamere Lake: a magnificent city of slender white stone towers with violet slate roofs and golden spires crowded around the great Violet Citadel, the whole city sealed inside a huge shimmering translucent violet magical dome, faint arcane runes drifting across the dome's surface, broken ruined walls and rubble outside it, pine-covered Alterac foothills behind, calm lake reflecting the violet glow, soft twilight sky. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic, matching the reference image's style. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
+```
+
+### City of Dalaran (inside the dome)
+Style reference: `wide_stormwind.png`
+
+```
+The streets of Dalaran inside the city: an elegant plaza of pale stone and violet-roofed towers with golden spires, ornate lamp posts with glowing violet crystal lanterns, a fountain with a floating arcane crystal above it, open spellbooks and scrolls on a balcony, banners of violet and gold, the towering Violet Citadel rising behind, the city's translucent violet dome visible high in the sky, magical motes floating in the air, warm evening light. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic, matching the reference image's style. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
+```
