@@ -153,19 +153,19 @@ Each currently shows its zone's colours with no painting.
 - [x] Razorfen Downs (4.19): bramble mounds under a grey sky, bones and undead lights
 - [x] Uldaman (4.19): an ancient titan vault with huge stone doors and glowing runes
 - [x] Zul'Farrak (4.19): a sandstone troll city with stepped pyramids and tiki idols in the desert
-- [ ] Maraudon: a crystal cavern with purple and green waterfalls and giant roots
-- [ ] Sunken Temple (Atal'Hakkar): a half-sunken troll temple in a misty swamp lake
-- [ ] Blackrock Depths: a vast dwarven fire city inside a mountain, lava rivers and an anvil throne
-- [ ] Blackrock Spire: a towering black fortress spire over lava with dragon banners
-- [ ] Dire Maul: covered by Shen'dralas above, or its own Highborne gate painting
-- [ ] Scholomance and Stratholme: already have the plague skull, but could get their own paintings later
+- [x] Maraudon (4.20): a crystal cavern with purple and green waterfalls and giant roots
+- [x] Sunken Temple (Atal'Hakkar) (4.20): a half-sunken troll temple in a misty swamp lake
+- [x] Blackrock Depths (4.20): a vast dwarven fire city inside a mountain, lava rivers and an anvil throne
+- [x] Blackrock Spire (4.20): a towering black fortress spire over lava with dragon banners
+- [x] Dire Maul (4.20): covered by Shen'dralas above, or its own Highborne gate painting
+- [x] Scholomance and Stratholme (4.20, own paintings): already have the plague skull, but could get their own paintings later
 
 ## 6. Raids (prompt A)
 
-- [ ] Molten Core: a vast lava cavern with obsidian pillars and a fire elemental glow
-- [ ] Onyxia's Lair: a smoky cave with a huge pile of gold and dragon eggs, red glow
-- [ ] Blackwing Lair: a black dragon lair of dark stone, chained cages and green experiments
-- [ ] Zul'Gurub: a jungle troll temple city with a giant blood-red serpent idol
+- [x] Molten Core (4.20): a vast lava cavern with obsidian pillars and a fire elemental glow
+- [x] Onyxia's Lair (4.20): a smoky cave with a huge pile of gold and dragon eggs, red glow
+- [x] Blackwing Lair (4.20): a black dragon lair of dark stone, chained cages and green experiments
+- [x] Zul'Gurub (4.20): a jungle troll temple city with a giant blood-red serpent idol
 - [ ] Ruins of Ahn'Qiraj: sandstone ruins and qiraji obelisks before a great scarab wall
 - [ ] Temple of Ahn'Qiraj: a colossal alien temple of chitin and gold with glowing eyes
 - [ ] Naxxramas: a dark floating necropolis ziggurat in a green sky over the Plaguelands

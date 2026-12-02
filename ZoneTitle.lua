@@ -2609,6 +2609,268 @@ ns.ART.zulfarrak = {
     },
     textShade = 0.72,
 }
+ns.ART.maraudon = {
+    indoor = true,
+    kind = "scene", wide = true, size = 960, base = "art_marW_base", glow = { 0.85, 0.7, 1, 0.07 },
+    flips = {
+        { "art_marW_shafts", depth = "back", loop = 10, alpha = 0.5 },
+        { "art_marW_falls", loop = 1.8, alpha = 0.9 },
+        { "art_marW_water", loop = 3.5, alpha = 0.8 },
+        { "art_marW_mist", depth = "front", loop = 16, alpha = 0.65 },
+    },
+    lights = {
+        { 255, 509, size = 110, rgb = { 0.8, 0.5, 1 }, alpha = 0.55, period = 2.6 },
+        { 684, 327, size = 110, rgb = { 0.8, 0.5, 1 }, alpha = 0.55, period = 2.8000000000000003 },
+        { 1193, 436, size = 110, rgb = { 0.8, 0.5, 1 }, alpha = 0.55, period = 3.0 },
+        { 1724, 669, size = 110, rgb = { 0.8, 0.5, 1 }, alpha = 0.55, period = 3.2 },
+        { 829, 873, size = 110, rgb = { 0.8, 0.5, 1 }, alpha = 0.55, period = 3.4000000000000004 },
+        { 1564, 916, size = 110, rgb = { 0.8, 0.5, 1 }, alpha = 0.55, period = 3.6 },
+        { 422, 458, size = 100, rgb = { 0.45, 1, 0.55 }, alpha = 0.5, period = 3.0 },
+        { 793, 429, size = 100, rgb = { 0.45, 1, 0.55 }, alpha = 0.5, period = 3.25 },
+        { 1164, 822, size = 100, rgb = { 0.45, 1, 0.55 }, alpha = 0.5, period = 3.5 },
+        { 945, 589, size = 100, rgb = { 0.45, 1, 0.55 }, alpha = 0.5, period = 3.75 },
+        { 1607, 327, size = 100, rgb = { 0.45, 1, 0.55 }, alpha = 0.5, period = 4.0 },
+    },
+    parts = {
+        { "mote", rate = 2.5, box = { 250, 150, 1800, 900 }, size = 10, rgb = { 0.8, 0.5, 1 }, alpha = 0.7, wander = 30, rise = 10 },
+        { "firefly", rate = 1.4, box = { 250, 300, 1800, 900 }, size = 14, rgb = { 0.45, 1, 0.55 }, alpha = 0.7 },
+        { "mote", rate = 2, box = { 785, 807, 1004, 829 }, size = 12, rgb = { 1, 0.9, 1 }, alpha = 0.5, wander = 20, rise = 28 },
+    },
+    textShade = 0.72,
+}
+ns.ART.sunkentemple = {
+    kind = "scene", wide = true, size = 960, base = "art_st2W_base", glow = { 0.7, 0.85, 0.7, 0.06 },
+    flips = {
+        { "art_st2W_water", loop = 6, alpha = 0.7 },
+        { "art_st2W_mist", depth = "front", loop = 18, alpha = 0.8 },
+    },
+    lights = {
+        { 1120, 410, size = 140, rgb = { 0.4, 1, 0.5 }, alpha = 0.6, period = 3 },
+        { 1120, 410, size = 400, rgb = { 0.4, 1, 0.5 }, alpha = 0.15, period = 3 },
+    },
+    parts = {
+        { "firefly", rate = 1.4, box = { 200, 450, 1850, 950 }, size = 18, rgb = { 0.8, 1, 0.5 }, alpha = 0.75 },
+        { "wisp", rate = 0.6, box = { 1076, 378, 1164, 436 }, size = 28, rgb = { 0.4, 1, 0.5 }, alpha = 0.4, wander = 16, rise = 16 },
+        { "bird", rate = 0.2, box = { 300, 100, 1750, 380 }, size = 26, rgb = { 0.05, 0.06, 0.05 }, alpha = 0.85 },
+    },
+    textShade = 0.72,
+}
+ns.ART.brd = {
+    indoor = true,
+    kind = "scene", wide = true, size = 960, base = "art_brdW_base", glow = { 1, 0.5, 0.22, 0.07 },
+    flips = {
+        { "art_brdW_lava", loop = 3, alpha = 0.9 },
+    },
+    lights = {
+        { 1455, 371, size = 320, rgb = { 1, 0.6, 0.25 }, alpha = 0.45, period = 3.5 },
+        { 931, 582, size = 110, rgb = { 1, 0.55, 0.2 }, alpha = 0.65, flicker = true },
+        { 1018, 604, size = 100, rgb = { 1, 0.55, 0.2 }, alpha = 0.6, flicker = true },
+        { 844, 655, size = 90, rgb = { 1, 0.55, 0.2 }, alpha = 0.6, flicker = true },
+        { 400, 640, size = 90, rgb = { 1, 0.55, 0.2 }, alpha = 0.55, flicker = true },
+        { 919, 240, size = 80, rgb = { 1, 0.55, 0.2 }, alpha = 0.6, flicker = true },
+        { 960, 276, size = 70, rgb = { 1, 0.55, 0.2 }, alpha = 0.55, flicker = true },
+        { 1018, 873, size = 1000, rgb = { 1, 0.4, 0.12 }, alpha = 0.15, period = 3 },
+    },
+    parts = {
+        { "mote", rate = 5, box = { 218, 480, 1891, 1018 }, size = 10, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 12, rise = 45 },
+        { "mote", rate = 1.4, box = { 911, 214, 922, 223 }, size = 36, rgb = { 0.15, 0.13, 0.13 }, alpha = 0.55, wander = 12, rise = 32 },
+        { "mote", rate = 1.4, box = { 954, 250, 966, 259 }, size = 30, rgb = { 0.15, 0.13, 0.13 }, alpha = 0.5, wander = 12, rise = 30 },
+        { "mote", rate = 1.5, box = { 250, 150, 1800, 650 }, size = 10, rgb = { 0.45, 0.4, 0.38 }, alpha = 0.45, wander = 30, rise = -12 },
+    },
+    textShade = 0.72,
+}
+ns.ART.diremaul = {
+    kind = "scene", wide = true, size = 960, base = "art_dirW_base", glow = { 0.75, 0.72, 1, 0.06 },
+    flips = {
+        { "art_dirW_mist", depth = "front", loop = 18, alpha = 0.7 },
+        { "art_dirW_flame_0", box = { 364, 705, 416, 759 }, loop = 1.1, alpha = 1, blend = true },
+        { "art_dirW_flame_1", box = { 649, 665, 701, 719 }, loop = 1.23, alpha = 1, blend = true },
+        { "art_dirW_flame_2", box = { 988, 793, 1040, 847 }, loop = 1.36, alpha = 1, blend = true },
+    },
+    lights = {
+        { 390, 732, size = 130, rgb = { 1, 0.6, 0.2 }, alpha = 0.65, flicker = true },
+        { 675, 692, size = 130, rgb = { 1, 0.6, 0.2 }, alpha = 0.65, flicker = true },
+        { 1014, 820, size = 130, rgb = { 1, 0.6, 0.2 }, alpha = 0.65, flicker = true },
+        { 1069, 516, size = 90, rgb = { 0.75, 0.5, 1 }, alpha = 0.45, period = 3.0 },
+        { 1142, 516, size = 90, rgb = { 0.75, 0.5, 1 }, alpha = 0.45, period = 3.3 },
+        { 1316, 516, size = 90, rgb = { 0.75, 0.5, 1 }, alpha = 0.45, period = 3.6 },
+        { 1244, 516, size = 90, rgb = { 0.75, 0.5, 1 }, alpha = 0.45, period = 3.9 },
+        { 1600, 553, size = 90, rgb = { 0.75, 0.5, 1 }, alpha = 0.45, period = 4.2 },
+        { 931, 516, size = 90, rgb = { 0.75, 0.5, 1 }, alpha = 0.45, period = 4.5 },
+    },
+    parts = {
+        { "mote", rate = 1.5, box = { 384, 715, 396, 723 }, size = 10, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 10, rise = 45 },
+        { "mote", rate = 1.5, box = { 669, 675, 681, 683 }, size = 10, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 10, rise = 45 },
+        { "mote", rate = 1.5, box = { 1008, 803, 1020, 811 }, size = 10, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 10, rise = 45 },
+        { "wisp", rate = 0.9, box = { 945, 407, 1673, 611 }, size = 30, rgb = { 0.75, 0.55, 1 }, alpha = 0.45, wander = 24, rise = 12 },
+        { "firefly", rate = 1, box = { 300, 450, 1850, 950 }, size = 16, rgb = { 0.8, 0.7, 1 }, alpha = 0.7 },
+        { "bird", rate = 0.2, box = { 300, 100, 1750, 380 }, size = 26, rgb = { 0.04, 0.04, 0.06 }, alpha = 0.85 },
+    },
+    textShade = 0.72,
+}
+ns.ART.brs = {
+    kind = "scene", wide = true, size = 960, base = "art_brsW_base", glow = { 1, 0.42, 0.15, 0.07 },
+    flips = {
+        { "art_brsW_lava", loop = 3.5, alpha = 0.9 },
+        { "art_brsW_smoke", depth = "back", loop = 16, alpha = 0.6 },
+    },
+    lights = {
+        { 1018, 189, size = 320, rgb = { 1, 0.5, 0.15 }, alpha = 0.55, period = 2 },
+        { 349, 429, size = 180, rgb = { 1, 0.5, 0.15 }, alpha = 0.45, period = 2.6 },
+        { 1549, 436, size = 180, rgb = { 1, 0.5, 0.15 }, alpha = 0.45, period = 2.3 },
+        { 1018, 873, size = 1100, rgb = { 1, 0.4, 0.12 }, alpha = 0.15, period = 3 },
+        { 625, 545, size = 70, rgb = { 1, 0.55, 0.2 }, alpha = 0.6, flicker = true },
+        { 745, 502, size = 70, rgb = { 1, 0.55, 0.2 }, alpha = 0.6, flicker = true },
+        { 880, 458, size = 70, rgb = { 1, 0.55, 0.2 }, alpha = 0.6, flicker = true },
+        { 1200, 531, size = 70, rgb = { 1, 0.55, 0.2 }, alpha = 0.6, flicker = true },
+        { 1321, 509, size = 70, rgb = { 1, 0.55, 0.2 }, alpha = 0.6, flicker = true },
+        { 1593, 618, size = 70, rgb = { 1, 0.55, 0.2 }, alpha = 0.6, flicker = true },
+        { 601, 822, size = 70, rgb = { 1, 0.55, 0.2 }, alpha = 0.6, flicker = true },
+        { 650, 815, size = 70, rgb = { 1, 0.55, 0.2 }, alpha = 0.6, flicker = true },
+    },
+    parts = {
+        { "mote", rate = 6, box = { 218, 364, 1891, 1018 }, size = 10, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 12, rise = 50 },
+        { "mote", rate = 3, box = { 975, 160, 1062, 218 }, size = 10, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 12, rise = 60 },
+    },
+    textShade = 0.72,
+}
+ns.ART.stratholme = {
+    kind = "scene", wide = true, size = 960, base = "art_sthW_base", glow = { 1, 0.6, 0.35, 0.07 },
+    flips = {
+        { "art_sthW_smoke", depth = "back", loop = 16, alpha = 0.6 },
+        { "art_sthW_fire", loop = 2.4, alpha = 0.95 },
+        { "art_sthW_plague", depth = "front", loop = 18, alpha = 0.8 },
+    },
+    lights = {
+        { 1018, 364, size = 800, rgb = { 1, 0.5, 0.15 }, alpha = 0.3, period = 2 },
+        { 1030, 735, size = 150, rgb = { 1, 0.6, 0.2 }, alpha = 0.65, flicker = true },
+        { 393, 378, size = 200, rgb = { 1, 0.55, 0.2 }, alpha = 0.5, flicker = true },
+        { 684, 378, size = 200, rgb = { 1, 0.55, 0.2 }, alpha = 0.5, flicker = true },
+        { 1265, 356, size = 200, rgb = { 1, 0.55, 0.2 }, alpha = 0.5, flicker = true },
+        { 1673, 378, size = 180, rgb = { 1, 0.55, 0.2 }, alpha = 0.45, flicker = true },
+    },
+    parts = {
+        { "mote", rate = 7, box = { 218, 175, 1891, 815 }, size = 10, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 12, rise = 55 },
+        { "mote", rate = 1.5, box = { 200, 450, 1850, 950 }, size = 10, rgb = { 0.5, 1, 0.5 }, alpha = 0.45, wander = 26, rise = 12 },
+        { "bird", rate = 0.3, box = { 300, 100, 1750, 380 }, size = 26, rgb = { 0.04, 0.03, 0.05 }, alpha = 0.85 },
+    },
+    textShade = 0.72,
+}
+ns.ART.scholomance = {
+    kind = "scene", wide = true, size = 960, base = "art_schW_base", glow = { 0.7, 0.9, 0.55, 0.06 },
+    flips = {
+        { "art_schW_clouds", depth = "back", loop = 24, alpha = 0.6 },
+        { "art_schW_water", loop = 5, alpha = 0.75 },
+        { "art_schW_mist", depth = "front", loop = 18, alpha = 0.8 },
+    },
+    lights = {
+        { 1219, 349, size = 70, rgb = { 0.5, 1, 0.35 }, alpha = 0.6, period = 2.6 },
+        { 1265, 262, size = 70, rgb = { 0.5, 1, 0.35 }, alpha = 0.6, period = 2.9 },
+        { 1309, 364, size = 70, rgb = { 0.5, 1, 0.35 }, alpha = 0.6, period = 3.2 },
+        { 1135, 356, size = 70, rgb = { 0.5, 1, 0.35 }, alpha = 0.6, period = 3.5 },
+        { 902, 655, size = 70, rgb = { 0.5, 1, 0.35 }, alpha = 0.6, period = 3.8 },
+        { 1455, 509, size = 70, rgb = { 0.5, 1, 0.35 }, alpha = 0.6, period = 4.1 },
+        { 582, 662, size = 40, rgb = { 1, 0.85, 0.5 }, alpha = 0.5, flicker = true },
+        { 630, 644, size = 40, rgb = { 1, 0.85, 0.5 }, alpha = 0.5, flicker = true },
+        { 672, 627, size = 40, rgb = { 1, 0.85, 0.5 }, alpha = 0.5, flicker = true },
+        { 716, 612, size = 40, rgb = { 1, 0.85, 0.5 }, alpha = 0.5, flicker = true },
+        { 749, 601, size = 40, rgb = { 1, 0.85, 0.5 }, alpha = 0.5, flicker = true },
+    },
+    parts = {
+        { "bird", rate = 0.35, box = { 300, 100, 1750, 380 }, size = 26, rgb = { 0.04, 0.04, 0.03 }, alpha = 0.85 },
+        { "mote", rate = 1.6, box = { 200, 350, 1850, 950 }, size = 10, rgb = { 0.6, 1, 0.5 }, alpha = 0.45, wander = 26, rise = 10 },
+    },
+    textShade = 0.72,
+}
+ns.ART.moltencore = {
+    indoor = true,
+    kind = "scene", wide = true, size = 960, base = "art_mcW_base", glow = { 1, 0.45, 0.18, 0.08 },
+    flips = {
+        { "art_mcW_lava", loop = 3.5, alpha = 0.9 },
+        { "art_mcW_falls", loop = 2, alpha = 0.9 },
+    },
+    lights = {
+        { 1018, 582, size = 500, rgb = { 1, 0.6, 0.2 }, alpha = 0.4, period = 2.5 },
+        { 1018, 582, size = 1200, rgb = { 1, 0.4, 0.12 }, alpha = 0.18, period = 3 },
+        { 1018, 276, size = 180, rgb = { 1, 0.5, 0.15 }, alpha = 0.45, period = 2.2 },
+    },
+    parts = {
+        { "mote", rate = 8, box = { 145, 291, 1891, 1018 }, size = 10, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 12, rise = 55 },
+        { "mote", rate = 1.5, box = { 250, 150, 1800, 650 }, size = 10, rgb = { 0.45, 0.4, 0.38 }, alpha = 0.45, wander = 30, rise = -12 },
+    },
+    textShade = 0.72,
+}
+ns.ART.onyxia = {
+    indoor = true,
+    kind = "scene", wide = true, size = 960, base = "art_onyW_base", glow = { 1, 0.6, 0.35, 0.07 },
+    flips = {
+        { "art_onyW_smoke", depth = "back", loop = 16, alpha = 0.6 },
+        { "art_onyW_lava", loop = 3.5, alpha = 0.85 },
+    },
+    lights = {
+        { 1018, 509, size = 500, rgb = { 1, 0.8, 0.35 }, alpha = 0.3, period = 4 },
+        { 1018, 262, size = 700, rgb = { 1, 0.4, 0.15 }, alpha = 0.2, period = 3 },
+    },
+    parts = {
+        { "firefly", rate = 4, box = { 611, 524, 1600, 815 }, size = 10, rgb = { 1, 0.9, 0.5 }, alpha = 0.9, prefill = 10 },
+        { "mote", rate = 3, box = { 291, 218, 1818, 873 }, size = 10, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 12, rise = 35 },
+    },
+    textShade = 0.72,
+}
+ns.ART.bwl = {
+    indoor = true,
+    kind = "scene", wide = true, size = 960, base = "art_bwlW_base", glow = { 1, 0.6, 0.5, 0.06 },
+    flips = {
+        { "art_bwlW_vats", loop = 2.2, alpha = 0.9 },
+        { "art_bwlW_grates", loop = 3, alpha = 0.8 },
+        { "art_bwlW_fumes", depth = "front", loop = 12, alpha = 0.6 },
+    },
+    lights = {
+        { 1069, 225, size = 160, rgb = { 1, 0.8, 0.45 }, alpha = 0.55, flicker = true },
+        { 1055, 356, size = 120, rgb = { 1, 0.8, 0.45 }, alpha = 0.5, flicker = true },
+        { 575, 196, size = 70, rgb = { 1, 0.55, 0.2 }, alpha = 0.6, flicker = true },
+        { 1825, 196, size = 70, rgb = { 1, 0.55, 0.2 }, alpha = 0.6, flicker = true },
+        { 1404, 218, size = 60, rgb = { 1, 0.55, 0.2 }, alpha = 0.5, flicker = true },
+        { 480, 560, size = 110, rgb = { 0.5, 1, 0.35 }, alpha = 0.5, period = 2.4 },
+        { 1033, 538, size = 110, rgb = { 0.5, 1, 0.35 }, alpha = 0.5, period = 2.7 },
+        { 1404, 625, size = 110, rgb = { 0.5, 1, 0.35 }, alpha = 0.5, period = 2.2 },
+        { 1615, 676, size = 90, rgb = { 0.5, 1, 0.35 }, alpha = 0.45, period = 3 },
+        { 1193, 465, size = 500, rgb = { 1, 0.25, 0.15 }, alpha = 0.15, period = 4 },
+    },
+    parts = {
+        { "wisp", rate = 1.4, box = { 436, 509, 1673, 698 }, size = 26, rgb = { 0.6, 1, 0.45 }, alpha = 0.4, wander = 18, rise = 28 },
+        { "wisp", rate = 0.8, box = { 509, 509, 1455, 655 }, size = 24, rgb = { 0.8, 0.5, 1 }, alpha = 0.35, wander = 18, rise = 26 },
+        { "mote", rate = 2, box = { 1193, 655, 1309, 1024 }, size = 9, rgb = { 1, 0.5, 0.2 }, alpha = 0.9, wander = 10, rise = 30 },
+    },
+    textShade = 0.72,
+}
+ns.ART.zulgurub = {
+    kind = "scene", wide = true, size = 960, base = "art_zgW_base", glow = { 1, 0.7, 0.6, 0.06 },
+    flips = {
+        { "art_zgW_falls", loop = 1.8, alpha = 0.9 },
+        { "art_zgW_mist", depth = "front", loop = 16, alpha = 0.6 },
+        { "art_zgW_flame_0", box = { 325, 724, 373, 774 }, loop = 1.1, alpha = 1, blend = true },
+        { "art_zgW_flame_1", box = { 594, 701, 642, 751 }, loop = 1.23, alpha = 1, blend = true },
+    },
+    lights = {
+        { 349, 749, size = 150, rgb = { 1, 0.35, 0.15 }, alpha = 0.7, flicker = true },
+        { 618, 726, size = 150, rgb = { 1, 0.35, 0.15 }, alpha = 0.7, flicker = true },
+        { 899, 415, size = 90, rgb = { 1, 0.35, 0.15 }, alpha = 0.6, flicker = true },
+        { 972, 415, size = 90, rgb = { 1, 0.35, 0.15 }, alpha = 0.6, flicker = true },
+        { 1204, 647, size = 90, rgb = { 1, 0.35, 0.15 }, alpha = 0.6, flicker = true },
+        { 1316, 640, size = 90, rgb = { 1, 0.35, 0.15 }, alpha = 0.6, flicker = true },
+        { 1585, 647, size = 90, rgb = { 1, 0.35, 0.15 }, alpha = 0.6, flicker = true },
+        { 887, 233, size = 200, rgb = { 1, 0.3, 0.2 }, alpha = 0.45, period = 3 },
+    },
+    parts = {
+        { "mote", rate = 1.5, box = { 343, 734, 355, 742 }, size = 10, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 10, rise = 45 },
+        { "mote", rate = 1.5, box = { 612, 711, 624, 719 }, size = 10, rgb = { 1, 0.6, 0.2 }, alpha = 0.95, wander = 10, rise = 45 },
+        { "leaf", rate = 1.2, box = { 150, 80, 1900, 380 }, size = 18, rgb = { 0.45, 0.7, 0.3 }, alpha = 0.85, floor = 980, wind = 10, fall = 24 },
+        { "bird", rate = 0.3, box = { 300, 100, 1750, 380 }, size = 26, rgb = { 0.08, 0.05, 0.05 }, alpha = 0.85 },
+        { "mote", rate = 2, box = { 1135, 844, 1251, 865 }, size = 12, rgb = { 1, 1, 1 }, alpha = 0.5, wander = 20, rise = 28 },
+    },
+    textShade = 0.72,
+}
 ns.ART.badlands = {
     kind = "scene", wide = true, size = 960, base = "art_blW_base", glow = { 1, 0.55, 0.25, 0.06 },
     flips = { { "art_blW_dust", depth = "front", loop = 13, alpha = 0.75 } },
