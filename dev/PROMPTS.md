@@ -503,3 +503,20 @@ Style reference: `wide_moonglade.png`
 ```
 The Barrow Deeps: the barrow dens of the sleeping night elf druids, a deep underground cavern of great roots and carved moonstone, rows of mossy stone sleeping alcoves lit by soft glowing blue-green wisps, a calm pool, silver moonlight falling through a shaft in the roof. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic, matching the reference image's style. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
 ```
+
+## Redo: paintings that copied their reference's layout
+
+The similarity check (layout + edges + colour, 92 paintings) found these too close to another painting. Generate them fresh, with no reference, each in a new Gemini chat (Gemini reuses earlier images in the same chat).
+
+| Redo | Too close to |
+|---|---|
+| Sunken Temple | Swamp of Sorrows |
+| Dire Maul | Shen'dralas |
+| Blackfathom Deeps | Shen'dralas |
+| Blackrock Spire | Burning Steppes |
+| Ruins of Ahn'Qiraj | Silithus |
+| Naxxramas | Eastern Plaguelands |
+| Desolace | Badlands |
+| (optional) Teldrassil | Ashenvale |
+
+The prompts for each are in the chat of 2026-12-02; they ask for a different viewpoint (interiors, a high ledge, a long avenue) so the layout cannot repeat.
