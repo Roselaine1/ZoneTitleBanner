@@ -2303,6 +2303,7 @@ ns.ART.dalaran = {
 }
 ns.ART.dalaran_city = {
     capital = true,
+    shiftX = -93,   -- the fountain sits right of the painting's centre
     arrival = { 1117, 604, size = 1200, rgb = { 0.8, 0.55, 1 }, alpha = 0.8 },
     kind = "scene", wide = true, size = 960, base = "art_dlcW_base", glow = { 0.85, 0.7, 1, 0.06 },
     flips = {
@@ -3611,12 +3612,15 @@ banner:SetScript("OnUpdate", function(_, dt)
             pan = (a.camPan or 14) * u
             ang = a.camAngle or ((#ns.camArt * 47) % 360) * math.pi / 180
         end
+        -- shiftX (source pixels) slides a painting sideways so its focal point sits under the title
+        local sa = ns.camArt and ns.ART[ns.camArt]
+        local shift = (sa and sa.shiftX and sa.size and sa.cw) and sa.shiftX * sa.size / sa.cw or 0
         for _, hd in ipairs(ns.artHosts) do
             local h, d = hd[1], hd[2]
             local sc = 1 + push * d
             h:SetScale(sc)
             h:ClearAllPoints()
-            h:SetPoint("TOP", banner, "TOP", math.cos(ang) * pan * d / sc, ((1 - sc) / sc) * EMBLEM_Y + math.sin(ang) * pan * 0.5 * d / sc)
+            h:SetPoint("TOP", banner, "TOP", (shift + math.cos(ang) * pan * d) / sc, ((1 - sc) / sc) * EMBLEM_Y + math.sin(ang) * pan * 0.5 * d / sc)
         end
     end
     ns.UpdateArt(clock, dt)
