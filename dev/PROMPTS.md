@@ -519,4 +519,53 @@ The similarity check (layout + edges + colour, 92 paintings) found these too clo
 | Desolace | Badlands |
 | (optional) Teldrassil | Ashenvale |
 
-The prompts for each are in the chat of 2026-12-02; they ask for a different viewpoint (interiors, a high ledge, a long avenue) so the layout cannot repeat.
+Each asks for a different viewpoint (an interior, a high ledge, a long avenue) so the layout cannot repeat.
+
+#### Sunken Temple (redo)
+No reference: generate fresh, new chat
+
+```
+Inside the Temple of Atal'Hakkar: a vast circular chamber deep within a sunken troll temple, half-flooded with still dark-green water, a ring of tall carved stone pillars wrapped in serpent reliefs standing in the water, a stepped altar in the centre lit by an eerie green glow falling from a broken dome above, thick roots and vines hanging through cracks in the ceiling, flooded stairs leading down into darkness, shafts of pale green light and drifting mist. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
+```
+
+#### Dire Maul (redo)
+No reference: generate fresh, new chat
+
+```
+Dire Maul: looking up a long ruined avenue toward a colossal Highborne gateway, a towering arch of pale weathered stone with elegant curved spires, a shimmering violet arcane barrier filling the gateway, a wide courtyard of cracked flagstones lined with tall broken statues on plinths, ancient elegant buildings with blue-violet domed roofs behind the walls, huge old trees grown up through the ruins, warm sunset light breaking through the canopy, no water. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
+```
+
+#### Blackfathom Deeps (redo)
+No reference: generate fresh, new chat
+
+```
+Blackfathom Deeps seen from a high rocky ledge: a vast flooded sea cave opening below, a deep blue lagoon glowing from beneath the water with soft blue-green light, a great night elf temple dome half sunk in the middle of the lagoon, a long broken stone causeway leading out to it, waterfalls pouring from cracks in the cave walls, stalactites and hanging seaweed, cold teal light and sparkling reflections. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
+```
+
+#### Blackrock Spire (redo)
+No reference: generate fresh, new chat
+
+```
+The upper halls of Blackrock Spire: a colossal black stone gateway carved into the peak of a volcanic mountain, seen from a long chained bridge stretching across a deep chasm of glowing lava, huge iron chains and spiked battlements, tattered red dragon banners hanging from the walls, braziers burning on the bridge, dark smoke rising past the gate, a fiery orange glow from below. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
+```
+
+#### Ruins of Ahn'Qiraj (redo)
+No reference: generate fresh, new chat
+
+```
+The Ruins of Ahn'Qiraj: a long ceremonial avenue of sandstone half buried in golden dunes, lined on both sides by giant kneeling stone guardian statues and tall carved obelisks, broken stairways and fallen columns, leading to a colossal sandstone gate crowned with a great carved scarab, a blazing low sun behind the gate casting long shadows, blowing sand, no insect spires. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
+```
+
+#### Naxxramas (redo)
+No reference: generate fresh, new chat
+
+```
+Inside Naxxramas: a vast dark necropolis hall of black stone and bone-white arches, a ring of glowing green runes on the floor around a central dais, stone sarcophagi along the walls, heavy chains and spiked iron chandeliers, a great round window showing a frozen stormy sky outside, cold green and icy blue light, drifting green mist. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
+```
+
+#### Desolace (redo)
+No reference: generate fresh, new chat
+
+```
+Desolace: a wide bleak grey valley seen from a high ridge, a dry cracked riverbed winding through it, scattered tall grey stone pillars and ruined centaur hide camps with drifting smoke, small bleached bones far in the distance, broken mesas fading into haze, a pale grey-violet overcast sky, colourless and lonely, no large skeleton in the foreground. Make it twice as wide as it is tall (a 2:1 panorama). Hand-painted World of Warcraft classic concept art by Blizzard, painterly oil brushstrokes, stylized chunky proportions like the original game's art, not photorealistic. Centred composition, rich detail, matte colours. Plain black background with the edges fading softly into black. No people, no creatures, no animals, no carved faces, no text, no logos, no watermark, no frame or border.
+```
