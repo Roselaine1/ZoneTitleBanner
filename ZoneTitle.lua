@@ -475,21 +475,14 @@ local function LayoutTitle(text)
     nLetters = math.min(#chars, #letters)
     titleW = TextWidth(text)
     -- Each letter starts where the text before it ends, so spacing and kerning match the real string.
-    local prefix = ""
-    for i = 1, nLetters do
-        local L = letters[i]
-        L.fs:SetText(chars[i])
-        L.x = -titleW / 2 + TextWidth(prefix)
-        L.delay = 0.35 + (i - 1) * 0.05
-        L.fs:SetAlpha(0)
-        L.fs:Show()
-        prefix = prefix .. chars[i]
-    end
+    -- The title is ONE string the whole time (the game's own spacing and kerning). Letters are revealed
+    -- left to right with the string's character fade, so nothing is swapped mid-animation.
+    nLetters = #chars
     titleFS:SetText(text)
     titleFS:ClearAllPoints()
     titleFS:SetPoint("LEFT", banner, "TOP", -titleW / 2, TITLE_Y)
     titleFS:SetAlpha(0)
-    if nLetters < #chars then nLetters = 0 end   -- very long names skip the letter animation
+    if titleFS.SetAlphaGradient then titleFS:SetAlphaGradient(0, 4) end
 end
 
 local shakeX, shakeY = 0, 0
@@ -518,30 +511,25 @@ local function UpdateText(t)
 
     -- Letters (then hand over to the single, properly kerned title string)
     local ent = ns.ENTRANCES[look and look.ent or "rise"] or ns.ENTRANCES.rise
-    local handover = 0.35 + math.max(0, nLetters - 1) * 0.05 + ent.dur
-    local done = Clamp01((t - handover) / 0.15)
-    titleFS:SetTextColor(tR, tG, tB)
-    titleFS:SetPoint("LEFT", banner, "TOP", -titleW / 2 + shakeX, TITLE_Y + shakeY)
-    titleFS:SetAlpha(nLetters == 0 and EaseOut((t - 0.35) / 0.8) or done)
+    -- the whole title moves with the zone's entrance style while its letters fade in one after another
+    local u = Clamp01((t - 0.35) / ent.dur)
+    local a, dx, dy, mix = ent.fn(u)
     local tr, tg, tb = 1, 1, 1
     if look and look.ent == "fire" then tr, tg, tb = 1, 0.96, 0.77 end
-    for i = 1, nLetters do
-        local L = letters[i]
-        local u = Clamp01((t - L.delay) / ent.dur)
-        if u > 0 then
-            local a, dx, dy, mix = ent.fn(u)
-            local r, g, b = tR, tG, tB
-            if mix > 0 then
-                r, g, b = Lerp(r, tr, mix), Lerp(g, tg, mix), Lerp(b, tb, mix)
-            elseif mix < 0 then
-                r, g, b = Lerp(r, 0.35, -mix), Lerp(g, 0.35, -mix), Lerp(b, 0.35, -mix)
-            end
-            L.fs:SetTextColor(r, g, b)
-            L.fs:SetAlpha(a * (1 - done))
-            L.fs:SetPoint("LEFT", banner, "TOP", L.x + dx + shakeX, TITLE_Y + dy + shakeY)
-        else
-            L.fs:SetAlpha(0)
-        end
+    local r, g, b = tR, tG, tB
+    if mix > 0 then
+        r, g, b = Lerp(r, tr, mix), Lerp(g, tg, mix), Lerp(b, tb, mix)
+    elseif mix < 0 then
+        r, g, b = Lerp(r, 0.35, -mix), Lerp(g, 0.35, -mix), Lerp(b, 0.35, -mix)
+    end
+    titleFS:SetTextColor(r, g, b)
+    titleFS:SetPoint("LEFT", banner, "TOP", -titleW / 2 + dx + shakeX, TITLE_Y + dy + shakeY)
+    if titleFS.SetAlphaGradient then
+        local shown = math.max(0, math.floor((t - 0.35) / 0.045))
+        if shown <= nLetters + 4 then titleFS:SetAlphaGradient(shown, 4) end
+        titleFS:SetAlpha(math.max(a, Clamp01((t - 0.35) / 0.3)))
+    else
+        titleFS:SetAlpha(EaseOut((t - 0.35) / 0.8))
     end
 
     -- Glow behind the title: breathing, or flickering for fire zones
