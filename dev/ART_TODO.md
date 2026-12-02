@@ -39,8 +39,8 @@ Capitals first. Every visit there shows off the art.
 - [x] Orgrimmar (`capital_og.png`), done in 4.3 (`wide_orgrimmar.png`)
 - [x] Thunder Bluff (`capital_tb.png`), done in 4.6 (`wide_thunderbluff.png`)
 - [x] Undercity (`capital_uc.png`), done in 4.4 (`wide_undercity.png`)
-- [ ] Karazhan / Deadwind Pass (`karazhan_tower.png`)
-- [ ] Gadgetzan / Tanaris (`gadgetzan.png`)
+- [x] Karazhan / Deadwind Pass (`karazhan_tower.png`), done in 4.8 (`wide_karazhan.png`)
+- [x] Gadgetzan / Tanaris (`gadgetzan.png`), done in 4.8 (`wide_gadgetzan.png`)
 - [ ] Caverns of Time (`caverns_hourglass.png`)
 - [ ] Plaguelands, Stratholme, Scholomance (`plague_skull.png`)
 - [ ] Dalaran (`dalaran_crystal.png`)
@@ -64,8 +64,8 @@ Capitals first. Every visit there shows off the art.
 - [x] **Durotar** (done in 4.3, wide): a red-rock canyon road under a hot orange sky, spiked orcish watchtower and a Horde banner on the cliff, scrubby thornbushes, dust in the air
 - [x] **Redridge Mountains** (done in 4.4, wide): a calm lake below red-roofed stone cottages and an arched stone bridge, autumn trees and rust-red ridges at sunset
 - [x] **The Hinterlands** (done in 4.6, wide): lush green highland hills with crumbling troll ziggurats, a gryphon aerie tower on a crag, misty waterfall
-- [ ] **Badlands**: cracked red desert mesas and enormous ancient dragon bones half-buried in dust, a lone dwarven dig-site scaffold, harsh sun
-- [ ] **Blasted Lands**: the colossal Dark Portal, a towering ancient stone gateway glowing with swirling green energy, in a blood-red ash wasteland under a burning sky
+- [x] **Badlands** (done in 4.8, wide): cracked red desert mesas and enormous ancient dragon bones half-buried in dust, a lone dwarven dig-site scaffold, harsh sun
+- [x] **Blasted Lands** (done in 4.8, wide): the colossal Dark Portal, a towering ancient stone gateway glowing with swirling green energy, in a blood-red ash wasteland under a burning sky
 - [ ] **Stonetalon Mountains**: towering grey peaks with a giant ancient tree on the summit, and a scarred valley below with goblin logging machines and stumps
 - [ ] **Thousand Needles**: towering thin rock spires rising from a canyon floor, rope bridges and wooden platforms between the needle tops, golden haze
 - [ ] **Desolace**: a bleak grey wasteland of cracked earth and giant bleached kodo skeletons, distant centaur tents and pale dust storms

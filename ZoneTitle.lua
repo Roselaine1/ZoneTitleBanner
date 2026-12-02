@@ -1135,12 +1135,12 @@ ns.ART.dalaran_crystal = {
 }
 -- Karazhan: the haunted tower, moon behind it, ghost mist, fel-touched windows and a circling raven
 ns.ART.karazhan = {
-    kind = "kara", size = 360,
-    base = "art_kara_base", moon = "art_kara_moon", windows = "art_kara_windows", mist = "art_kara_mist", raven = "art_kara_raven",
-    moonC = { 511, 324 }, moonR = 108,
-    wins = { { 491, 313 }, { 511, 312 }, { 511, 378 }, { 495, 379 }, { 527, 380 }, { 510, 542 }, { 529, 632 }, { 529, 680 }, { 528, 737 }, { 546, 736 } },
+    kind = "kara", wide = true, size = 960,
+    base = "art_kzW_base", moon = "art_kzW_moon", windows = "art_kzW_windows", mist = "art_kzW_mist", raven = "art_kara_raven",
+    moonC = { 1024, 329 }, moonR = 109,
+    wins = { { 1022, 543 }, { 1041, 632 }, { 1041, 680 }, { 1040, 737 }, { 1058, 738 }, { 1022, 311 }, { 1023, 378 }, { 1039, 380 }, { 1007, 379 }, { 1043, 313 } },
     mistFrames = 32, mistCols = 8, mistRows = 4, mistLoop = 9.0,
-    ravenFrames = 8, ravenCols = 4, ravenRows = 2, ravenSize = 96, ravenLap = 13, ravenRX = 330, ravenRY = 34,
+    ravenFrames = 8, ravenCols = 4, ravenRows = 2, ravenSize = 60, ravenLap = 15, ravenRX = 300, ravenRY = 26,
     fel = { 0.35, 1.0, 0.25 }, textShade = 0.7,
 }
 -- Caverns of Time: the Bronze Dragonflight's hourglass, sand falling, the clock ring turning, gems pulsing
@@ -1154,13 +1154,13 @@ ns.ART.hourglass = {
 }
 -- Tanaris: Gadgetzan against the setting sun, windmill turning, flag snapping, smoke, lamplight and blowing sand
 ns.ART.gadgetzan = {
-    kind = "gadgetzan", size = 380,
-    base = "art_gz_base", sails = "art_gz_sails", flag = "art_gz_flag", smoke = "art_gz_smoke",
-    windows = "art_gz_windows", rays = "art_gz_rays", sand = "art_gz_sand",
-    hub = { 613, 368 }, sailsSize = 224, spinTime = 9, sunC = { 520, 445 },
-    flagBox = { 394, 124, 501, 198 }, smokeBox = { 690, 250, 870, 430 },
+    kind = "gadgetzan", wide = true, size = 960,
+    base = "art_gzW_base", sails = "art_gzW_sails", flag = "art_gzW_flag", smoke = "art_gzW_smoke",
+    windows = "art_gzW_windows", rays = "art_gzW_rays", sand = "art_gzW_sand",
+    hub = { 1147, 352 }, sailsSize = 300, spinTime = 9, sunC = { 1020, 430 },
+    flagBox = { 880, 62, 1013, 147 }, smokeBox = { 1260, 250, 1480, 470 },
     flagLoop = 1.1, smokeLoop = 3.6, raysLoop = 7, sandLoop = 2.6,
-    wins = { { 583, 559 }, { 419, 587 }, { 366, 651 }, { 714, 614 }, { 704, 526 }, { 612, 585 } },
+    wins = { { 742, 433 }, { 912, 616 }, { 848, 691 }, { 1078, 402 }, { 1268, 648 }, { 958, 465 } },
     textShade = 0.72,
 }
 -- ===== general scenes (reused across many zones, tinted per zone) =====
@@ -1462,6 +1462,37 @@ ns.ART.undercity = {
     parts = {
         { "mote", rate = 4, prefill = 10, box = { 500, 640, 1550, 980 }, size = 13, rgb = { 0.55, 1, 0.3 }, alpha = 0.8, wander = 16, rise = 40 },
         { "bird", rate = 0.3, box = { 300, 120, 1750, 380 }, size = 26, rgb = { 0.05, 0.06, 0.05 }, alpha = 0.8 },
+    },
+    textShade = 0.72,
+}
+ns.ART.badlands = {
+    kind = "scene", wide = true, size = 960, base = "art_blW_base", glow = { 1, 0.55, 0.25, 0.06 },
+    flips = { { "art_blW_dust", depth = "front", loop = 13, alpha = 0.75 } },
+    lights = {
+        { 1024, 230, size = 1000, rgb = { 1, 0.6, 0.3 }, alpha = 0.13, period = 7 },
+        { 1418, 676, size = 90, rgb = { 1, 0.7, 0.3 }, alpha = 0.6, flicker = true },
+    },
+    parts = {
+        { "bird", rate = 0.35, box = { 200, 90, 1850, 380 }, size = 30, rgb = { 0.12, 0.07, 0.05 }, alpha = 0.85 },
+        { "mote", rate = 2, box = { 250, 520, 1800, 950 }, size = 12, rgb = { 1, 0.7, 0.45 }, alpha = 0.45, wander = 45, rise = 3 },
+    },
+    textShade = 0.72,
+}
+ns.ART.dark_portal = {
+    kind = "scene", wide = true, size = 960, base = "art_dpW_base", glow = { 0.4, 1, 0.3, 0.07 },
+    flips = {
+        { "art_dpW_vortex", box = { 930, 326, 1124, 634 }, loop = 8, alpha = 1, blend = true },
+        { "art_dpW_haze", depth = "front", loop = 15, alpha = 0.7 },
+    },
+    lights = {
+        { 1026, 480, size = 620, rgb = { 0.4, 1, 0.3 }, alpha = 0.4, period = 3 },
+        { 1026, 650, size = 300, rgb = { 0.45, 1, 0.3 }, alpha = 0.25, period = 2.2 },
+        { 1024, 200, size = 1000, rgb = { 1, 0.4, 0.15 }, alpha = 0.12, period = 6 },
+    },
+    parts = {
+        { "mote", rate = 4, prefill = 8, box = { 940, 340, 1110, 620 }, size = 14, rgb = { 0.5, 1, 0.35 }, alpha = 0.9, wander = 18, rise = 35 },
+        { "mote", rate = 2.5, box = { 250, 150, 1800, 600 }, size = 10, rgb = { 0.45, 0.4, 0.38 }, alpha = 0.5, wander = 30, rise = -14 },
+        { "mote", rate = 1.5, box = { 300, 650, 1750, 950 }, size = 10, rgb = { 1, 0.45, 0.15 }, alpha = 0.8, wander = 14, rise = 40 },
     },
     textShade = 0.72,
 }
@@ -1854,9 +1885,9 @@ local function Cell(f, cols, rows)
 end
 
 function KZ.Setup(a)
-    local k = a.size / 1024
+    local k = a.size / (a.cw or 1024)
     for _, pair in ipairs({ { KZ.base, a.base }, { KZ.flash, a.base }, { KZ.mist, a.mist }, { KZ.mist2, a.mist }, { KZ.moon, a.moon }, { KZ.win, a.windows } }) do
-        pair[1]:SetTexture(MEDIA .. pair[2]); pair[1]:SetSize(a.size, a.size)
+        pair[1]:SetTexture(MEDIA .. pair[2]); pair[1]:SetSize(a.size, a.ah or a.size)
         pair[1]:SetPoint("CENTER", pair[1]:GetParent(), "TOP", 0, EMBLEM_Y)
     end
     KZ.back:SetSize(a.moonR * 6 * k, a.moonR * 6 * k)
@@ -2039,7 +2070,7 @@ end
 
 -- place a texture over a box of the 1024px source painting
 local function PlaceBox(tex, a, b)
-    local k = a.size / 1024
+    local k = a.size / (a.cw or 1024)
     tex:SetSize((b[3] - b[1]) * k, (b[4] - b[2]) * k)
     tex:SetPoint("CENTER", tex:GetParent(), "TOP", ArtPoint(a, (b[1] + b[3]) / 2, (b[2] + b[4]) / 2))
 end
@@ -2055,9 +2086,9 @@ local function Flip(t1, t2, a, t, frames, loop, alpha, overlay)
 end
 
 function GZ.Setup(a)
-    local k = a.size / 1024
+    local k = a.size / (a.cw or 1024)
     for _, pair in ipairs({ { GZ.base, a.base }, { GZ.rays, a.rays }, { GZ.rays2, a.rays }, { GZ.sand, a.sand }, { GZ.sand2, a.sand }, { GZ.win, a.windows } }) do
-        pair[1]:SetTexture(MEDIA .. pair[2]); pair[1]:SetSize(a.size, a.size)
+        pair[1]:SetTexture(MEDIA .. pair[2]); pair[1]:SetSize(a.size, a.ah or a.size)
         pair[1]:SetPoint("CENTER", pair[1]:GetParent(), "TOP", 0, EMBLEM_Y)
     end
     for _, ft in ipairs({ GZ.flag, GZ.flag2 }) do ft:SetTexture(MEDIA .. a.flag); PlaceBox(ft, a, a.flagBox) end
@@ -2067,7 +2098,7 @@ function GZ.Setup(a)
     GZ.sails:SetPoint("CENTER", GZ.sails:GetParent(), "TOP", ArtPoint(a, a.hub[1], a.hub[2]))
     GZ.sun:SetSize(300 * k, 300 * k)
     GZ.sun:SetPoint("CENTER", GZ.sun:GetParent(), "TOP", ArtPoint(a, a.sunC[1], a.sunC[2]))
-    GZ.back:SetSize(a.size * 1.2, a.size * 1.0)
+    GZ.back:SetSize(a.size * 1.2, (a.ah or a.size) * 1.0)
     GZ.back:SetPoint("CENTER", GZ.back:GetParent(), "TOP", ArtPoint(a, a.sunC[1], a.sunC[2]))
     for _, t in ipairs(GZ.list) do t:SetVertexColor(1, 1, 1, 0); t:Show() end
     for i, g in ipairs(GZ.wglow) do
