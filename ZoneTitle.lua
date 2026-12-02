@@ -1099,6 +1099,7 @@ local function Host(level)
 end
 local hostBack, artMid, hostFront, shadeHost, textHost = Host(1), Host(2), Host(3), Host(4), Host(6)
 ns.artHosts = { { hostBack, 0.45 }, { artMid, 1.0 }, { hostFront, 1.7 } }
+ns.shadeHost = shadeHost
 -- the title, lines, rules and the zone's own particles go above the art
 for _, r in ipairs(letters) do r.fs:SetParent(textHost) end
 for _, r in ipairs({ titleFS, shine, epithet, line1, line2, rule1, dia1, rule2, dia2, titleGlow }) do r:SetParent(textHost) end
@@ -4397,9 +4398,13 @@ banner:SetScript("OnUpdate", function(_, dt)
         -- shiftX (source pixels) slides a painting sideways so its focal point sits under the title
         local sa = ns.camArt and ns.ART[ns.camArt]
         local shift = (sa and sa.shiftX and sa.size and sa.cw) and sa.shiftX * sa.size / sa.cw or 0
+        -- art opacity (Options: Art opacity) so the world stays visible behind the painting; text is untouched
+        local op = (ZoneTitleBannerDB and ZoneTitleBannerDB.artAlpha) or 0.6
+        ns.shadeHost:SetAlpha(op)
         for _, hd in ipairs(ns.artHosts) do
             local h, d = hd[1], hd[2]
             local sc = 1 + push * d
+            h:SetAlpha(op)
             h:SetScale(sc)
             h:ClearAllPoints()
             h:SetPoint("TOP", banner, "TOP", (shift + math.cos(ang) * pan * d) / sc, ((1 - sc) / sc) * EMBLEM_Y + math.sin(ang) * pan * 0.5 * d / sc)
@@ -5067,17 +5072,21 @@ local artT = Label("", y1 - 206, 11, 0.9, 0.9, 0.9)
 Button("-", 200, y1 - 202, 26, function() DB().artScale = math.max(0.3, ((DB().artScale or 0.62) * 100 - 6) / 100); Preview(); ns.RefreshOptions() end)
 Button("+", 230, y1 - 202, 26, function() DB().artScale = math.min(1.2, ((DB().artScale or 0.62) * 100 + 6) / 100); Preview(); ns.RefreshOptions() end)
 ns.artT = artT
-Label("Height on screen", y1 - 232, 11, 0.9, 0.9, 0.9)
-Button("Up", 200, y1 - 228, 50, function() DB().yOffset = math.min(0, ((DB().yOffset or DEFAULT_Y) + 20)); ApplyPosition(); Preview() end)
-Button("Down", 254, y1 - 228, 50, function() DB().yOffset = math.max(-500, ((DB().yOffset or DEFAULT_Y) - 20)); ApplyPosition(); Preview() end)
-Button("Reset all settings", 14, y1 - 258, 302, function()
+local opT = Label("", y1 - 232, 11, 0.9, 0.9, 0.9)
+Button("-", 200, y1 - 228, 26, function() DB().artAlpha = math.max(0.2, ((DB().artAlpha or 0.6) * 100 - 10) / 100); Preview(); ns.RefreshOptions() end)
+Button("+", 230, y1 - 228, 26, function() DB().artAlpha = math.min(1, ((DB().artAlpha or 0.6) * 100 + 10) / 100); Preview(); ns.RefreshOptions() end)
+ns.opT = opT
+Label("Height on screen", y1 - 258, 11, 0.9, 0.9, 0.9)
+Button("Up", 200, y1 - 254, 50, function() DB().yOffset = math.min(0, ((DB().yOffset or DEFAULT_Y) + 20)); ApplyPosition(); Preview() end)
+Button("Down", 254, y1 - 254, 50, function() DB().yOffset = math.max(-500, ((DB().yOffset or DEFAULT_Y) - 20)); ApplyPosition(); Preview() end)
+Button("Reset all settings", 14, y1 - 284, 302, function()
     local db = DB()
     db.holdDuration, db.yOffset, db.scale, db.disabled, db.mmAngle = 4.4, nil, 1, false, 215
-    db.noDayNight, db.noAlerts, db.font, db.artScale, db.noCamera, db.noWings = nil, nil, nil, nil, nil, nil
+    db.noDayNight, db.noAlerts, db.font, db.artScale, db.noCamera, db.noWings, db.artAlpha = nil, nil, nil, nil, nil, nil, nil
     ApplyPosition(); ApplyScale(); ApplyTitleFont(); UpdateMinimapBtnPosition()
     ns.RefreshOptions()
 end)
-opt:SetHeight(-(y1 - 258) + 34)
+opt:SetHeight(-(y1 - 284) + 34)
 
 local function OnOff(b, label, on)
     b:SetText(label .. ":  " .. (on and "|cff55ff77ON|r" or "|cffff5555OFF|r"))
@@ -5105,6 +5114,7 @@ function ns.RefreshOptions()
     holdT:SetText(string.format("Banner stays for  %.1fs", GetHoldDuration()))
     sizeT:SetText(string.format("Banner size  %.1fx", db.scale or 1))
     ns.artT:SetText(string.format("Art size  %d%%", math.floor((db.artScale or 0.62) * 100 + 0.5)))
+    if ns.opT then ns.opT:SetText(string.format("Art opacity  %d%%", math.floor((db.artAlpha or 0.6) * 100 + 0.5))) end
     RefreshList()
 end
 
