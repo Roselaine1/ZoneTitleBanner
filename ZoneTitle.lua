@@ -19,6 +19,7 @@ local DEFAULT_Y   = -40
 local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:RegisterEvent("ZONE_CHANGED")
+f:RegisterEvent("PLAYER_REGEN_DISABLED")
 f:RegisterEvent("ZONE_CHANGED_INDOORS")
 f:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 pcall(f.RegisterEvent, f, "WEATHER_CHANGED")   -- only exists on clients with C_Weather
@@ -4598,7 +4599,8 @@ end
 local function Play(lk, title, epithetText, l1, l2, m, hold)
     look = lk
     holdOverride = hold
-    if not hold and lk.art and not lk.district and ns.ART[lk.art] and ns.ART[lk.art].capital then
+    if ns.quiet then holdOverride = 2.2 end
+    if not hold and not ns.quiet and lk.art and not lk.district and ns.ART[lk.art] and ns.ART[lk.art].capital then
         holdOverride = ((ZoneTitleBannerDB and ZoneTitleBannerDB.holdDuration) or 4.4) + 2.5
     end
     tR, tG, tB = HexRGB(lk.t)
@@ -4608,12 +4610,16 @@ local function Play(lk, title, epithetText, l1, l2, m, hold)
     ClearParticles()
     -- big soft fog/smoke puffs fight the painted art (which has its own mist), so skip them there
     local artOn = lk.art and ns.ART[lk.art]
-    if not (artOn and (lk.fx == "fog" or lk.fx == "smoke" or lk.fx == "steam")) then AddEmitter(lk.fx, lk.p) end
+    if not ns.quiet and not (artOn and (lk.fx == "fog" or lk.fx == "smoke" or lk.fx == "steam")) then AddEmitter(lk.fx, lk.p) end
     ApplyMood(m)                              -- time of day + weather colour grading and extras
     ApplyWeatherOverlay(m.kind, m.i)
     emblem:SetTexture(MEDIA .. "emblem_" .. lk.emb)
     emblem:SetRotation(0)
-    if lk.art and ns.ART[lk.art] then
+    if ns.quiet then
+        ns.HideArt()
+        ns.camArt = nil
+        emblem:Hide()                          -- quiet banner: just the name
+    elseif lk.art and ns.ART[lk.art] then
         ns.SetupArt(lk.art, lk)
         ns.camArt = lk.art
         emblem:Hide()                          -- painted art replaces the line emblem
@@ -4622,7 +4628,7 @@ local function Play(lk, title, epithetText, l1, l2, m, hold)
         ns.camArt = nil
         emblem:Show()
     end
-    ShowFlair(lk.fl)
+    ShowFlair(ns.quiet and "none" or lk.fl)
 
     LayoutTitle(title)
     epithet:SetText(epithetText)
@@ -4665,6 +4671,20 @@ local function TriggerZoneBanner(forcePreview, previewName, phaseOv, kindOv)
         local t = (subZone ~= "" and subZone ~= zoneName) and subZone or zoneName
         if not forcePreview and t == lastShownTitle then return end
         lastShownTitle = t
+        -- Quiet mode (default on): never during combat; the full painting only for a new zone, a dungeon or
+        -- a city; walking between subzones of the same zone shows just the name; places seen in the last
+        -- 10 minutes don't show again.
+        ns.quiet = nil
+        if not forcePreview and not (ZoneTitleBannerDB and ZoneTitleBannerDB.loud) then
+            if (InCombatLockdown and InCombatLockdown()) or (UnitAffectingCombat and UnitAffectingCombat("player")) then return end
+            ns.seen = ns.seen or {}
+            local now = GetTime()
+            if ns.seen[t] and now - ns.seen[t] < 600 then return end
+            ns.seen[t] = now
+            local inInst = IsInInstance and IsInInstance()
+            if zoneName == ns.lastFullZone and not inInst then ns.quiet = true end
+            ns.lastFullZone = zoneName
+        end
         local pvpType = (C_PvP and C_PvP.GetZonePVPInfo and C_PvP.GetZonePVPInfo()) or (GetZonePVPInfo and GetZonePVPInfo()) or "none"
         local r, g, b, _, label = GetZoneTheme(pvpType)
         sr, sg, sb, statusText = r, g, b, label
@@ -4902,6 +4922,11 @@ f:SetScript("OnEvent", function(_, event)
             TriggerZoneBanner(false)
             MusicCheck()
         end)
+    elseif event == "PLAYER_REGEN_DISABLED" then
+        -- combat: get out of the way fast (Quiet mode)
+        if not (ZoneTitleBannerDB and ZoneTitleBannerDB.loud) and state ~= "IDLE" then
+            state, outT = "OUT", 1.0
+        end
     elseif event == "WEATHER_CHANGED" then
         RefreshLiveWeather()
         MusicCheck()
@@ -5205,7 +5230,9 @@ end)
 Button("Play Tanaris music", 14, y1 - 70, 148, function() StartCustomMusic(MUSIC_TRIGGERS[1]) end)
 Button("Stop music", 168, y1 - 70, 148, function() StopCustomMusic() end)
 local FONTS = { "morpheus", "friz", "skurri", "arial" }
-fontB = Button("", 14, y1 - 96, 302, function()
+local quietB = Button("", 168, y1 - 96, 148, function() DB().loud = not DB().loud; ns.RefreshOptions() end)
+ns.quietB = quietB
+fontB = Button("", 14, y1 - 96, 148, function()
     local cur = DB().font or "morpheus"
     local nxt = FONTS[1]
     for i, k in ipairs(FONTS) do if k == cur then nxt = FONTS[i % #FONTS + 1] end end
@@ -5262,7 +5289,8 @@ function ns.RefreshOptions()
     OnOff(musicB, "Tanaris music", not MusicSettings().disabled)
     OnOff(camB, "Camera drift", not db.noCamera)
     OnOff(wingB, "Wide wings", not db.noWings)
-    fontB:SetText("Title font:  " .. (db.font or "morpheus") .. "   (click to change)")
+    fontB:SetText("Font: " .. (db.font or "morpheus"))
+    OnOff(ns.quietB, "Quiet mode", not db.loud)
     holdT:SetText(string.format("Banner stays for  %.1fs", GetHoldDuration()))
     sizeT:SetText(string.format("Banner size  %.1fx", db.scale or 1))
     ns.artT:SetText(string.format("Art size  %d%%", math.floor((db.artScale or 0.62) * 100 + 0.5)))
