@@ -4173,7 +4173,6 @@ function SC.Update(a, t, dt)
     local tr, tg, tb = 1, 1, 1
     if SC.tint then tr, tg, tb = SC.tint[1], SC.tint[2], SC.tint[3] end
     local gr, gg, gb, glights = SC.Grade(a)
-    SC.grade = { gr, gg, gb }
     if a.spin then
         if a.spin.rock then   -- a broken windmill creaks back and forth instead of turning
             SC.spin:SetRotation(math.sin(t * PI2 / (a.spin.period or 6)) * a.spin.rock * PI2 / 360)
@@ -4303,7 +4302,6 @@ function SC.Update(a, t, dt)
 end
 
 local function SetupForge(a)
-    local k = a.size / 1024
     fgBase:SetTexture(MEDIA .. a.base); fgBase:SetSize(a.size, a.size)
     fgBase:SetPoint("CENTER", fgBase:GetParent(), "TOP", 0, EMBLEM_Y)
     for _, pair in ipairs({ { fgCoal, a.coal }, { fgBar, a.bar } }) do
