@@ -6,4 +6,5 @@
 
 Data_Lore.lua
 Data_Looks.lua
+Data_Art.lua
 ZoneTitle.lua

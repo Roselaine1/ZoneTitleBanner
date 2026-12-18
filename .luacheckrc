@@ -7,4 +7,4 @@ global = false
 unused_args = false
 max_line_length = false
 ignore = { "42", "43", "213", "542", "611", "612", "613", "614" } -- shadowing, unused loop vars, empty ifs, whitespace
-exclude_files = { "dev/**", "Data_*.lua", "dev/**" }
+exclude_files = { "dev/**", "Data_Lore.lua", "Data_Looks.lua", "dev/**" }

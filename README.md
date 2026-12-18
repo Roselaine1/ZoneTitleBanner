@@ -35,4 +35,4 @@ Without GitHub Desktop: download `ZoneTitleBanner-v….zip` from the [latest rel
 
 ## Code checks
 
-Every push runs `.github/workflows/checks.yml`: `python3 dev/checks/lua51_check.py .` (nothing newer than the game's Lua 5.1), `luacheck .` (unused variables and functions; settings in `.luacheckrc`) and `python3 dev/checks/dead_exports.py . dev` (functions shared between files that nothing calls). These files are copies: the one copy lives in StealthCombatUI's `shared/` folder, and `shared/sync.py` updates them here.
+`python3 dev/tests/run.py` (needs `pip install lupa`) loads the addon in a fake WoW client and shows every painted zone's banner, by day and night and in each weather. Every push runs `.github/workflows/checks.yml`: `python3 dev/checks/lua51_check.py .` (nothing newer than the game's Lua 5.1), `luacheck .` (unused variables and functions; settings in `.luacheckrc`) and `python3 dev/checks/dead_exports.py . dev` (functions shared between files that nothing calls). These files are copies: the one copy lives in StealthCombatUI's `shared/` folder, and `shared/sync.py` updates them here.
