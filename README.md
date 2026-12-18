@@ -32,3 +32,7 @@ Without GitHub Desktop: download `ZoneTitleBanner-v….zip` from the [latest rel
 ## For developers
 
 `dev/` holds the original paintings and the scripts that turn them into the animated layers in `media/`. It's left out of the release zip. See `CLAUDE.md` for how the art system fits together.
+
+## Code checks
+
+Every push runs `.github/workflows/checks.yml`: `python3 dev/checks/lua51_check.py .` (nothing newer than the game's Lua 5.1), `luacheck .` (unused variables and functions; settings in `.luacheckrc`) and `python3 dev/checks/dead_exports.py . dev` (functions shared between files that nothing calls). These files are copies: the one copy lives in StealthCombatUI's `shared/` folder, and `shared/sync.py` updates them here.

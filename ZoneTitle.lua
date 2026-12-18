@@ -535,16 +535,16 @@ local function UpdateText(t)
 
     -- Glow behind the title: breathing, or flickering for fire zones
     titleGlow:SetSize(titleW + 160, 110)
-    local g
+    local gl
     if look and look.ent == "fire" then
-        g = 0.42 + 0.10 * math.sin(t * 13) + 0.07 * math.sin(t * 7.3)
+        gl = 0.42 + 0.10 * math.sin(t * 13) + 0.07 * math.sin(t * 7.3)
     else
-        g = 0.36 + 0.12 * math.sin((t - 1.6) * PI2 / 3.4)
+        gl = 0.36 + 0.12 * math.sin((t - 1.6) * PI2 / 3.4)
     end
     if look and look.art and not look.district and ns.ART and ns.ART[look.art] and ns.ART[look.art].capital then
-        g = g * 1.3 + 0.35 * math.exp(-((t - 1.0) / 0.6) ^ 2)
+        gl = gl * 1.3 + 0.35 * math.exp(-((t - 1.0) / 0.6) ^ 2)
     end
-    titleGlow:SetVertexColor(cR, cG, cB, g * EaseOut((t - 0.3) / 1.2))
+    titleGlow:SetVertexColor(cR, cG, cB, gl * EaseOut((t - 0.3) / 1.2))
 
     -- One shine sweep across the title (capitals get a bigger one, twice)
     local cap = look and look.art and not look.district and ns.ART and ns.ART[look.art] and ns.ART[look.art].capital
@@ -4249,7 +4249,8 @@ function SC.Update(a, t, dt)
         if p.alive then
             local s, kind = p.spec, p.spec[1]
             p.age = p.age + dt
-            local x, y, alpha, size = p.x, p.y, 1, s.size
+            local x, y, alpha
+            local size = s.size
             local c = s.rgb or { 1, 1, 1 }
             if kind == "leaf" then
                 p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt
